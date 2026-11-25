@@ -1,0 +1,21 @@
+{
+  "source": "https://docs.google.com/spreadsheets/d/1asNKZ3g5h0r8I99adtetgWralttHixkfRPPWcxc1EyE/htmlview",
+  "columns": [
+    "Name",
+    "Country",
+    "City",
+    "State/Province/Region",
+    "Theater Type",
+    "Digital Projector",
+    "Film Projector",
+    "Screen Height in ft",
+    "Screen Width in ft",
+    "Screen Height in m",
+    "Screen Width in m",
+    "Screen Type",
+    "Last known 70mm Film",
+    "Website"
+  ],
+  "count": 1851,
+  "synced": "2026-11-25T06:32:26Z"
+}

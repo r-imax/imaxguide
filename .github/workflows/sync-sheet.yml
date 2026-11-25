@@ -1,0 +1,77 @@
+name: Sync theatre data from sheet
+
+# Pulls the community Google Sheet, and if anything changed, opens a pull
+# request listing the changes, merges it, and redeploys the site. The merged
+# "Data sync" pull requests double as a public changelog.
+
+on:
+  schedule:
+    - cron: "17 9 * * *"   # daily, 09:17 UTC
+  workflow_dispatch:         # "Run workflow" button for an on-demand sync
+
+permissions:
+  contents: write
+  pull-requests: write
+  actions: write             # to start the deploy workflow after merging
+
+concurrency:
+  group: sheet-sync
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      BRANCH: data-sync
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.x"
+
+      - name: Pull sheet
+        id: sync
+        run: |
+          set +e
+          python scripts/sync_sheet.py --summary "$RUNNER_TEMP/summary.md"
+          code=$?
+          set -e
+          case $code in
+            0) echo "changed=false" >> "$GITHUB_OUTPUT" ;;
+            2) echo "changed=true"  >> "$GITHUB_OUTPUT"
+               cat "$RUNNER_TEMP/summary.md" >> "$GITHUB_STEP_SUMMARY" ;;
+            *) exit $code ;;
+          esac
+
+      - name: Open and merge sync pull request
+        if: steps.sync.outputs.changed == 'true'
+        run: |
+          title="Data sync $(date -u +%Y-%m-%d)"
+          git config user.name  "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -C "$BRANCH"
+          git add data/theatres.csv data/meta.json
+          git commit -m "$title" -m "$(cat "$RUNNER_TEMP/summary.md")"
+          git push --force origin "$BRANCH"
+
+          # Reuse a sync PR left open by an earlier failed run, if any.
+          pr=$(gh pr list --head "$BRANCH" --state open --json number --jq '.[0].number')
+          if [ -n "$pr" ]; then
+            gh pr edit "$pr" --title "$title" --body-file "$RUNNER_TEMP/summary.md"
+          else
+            gh pr create --head "$BRANCH" --base main --title "$title" \
+              --body-file "$RUNNER_TEMP/summary.md" --label data-sync \
+              || gh pr create --head "$BRANCH" --base main --title "$title" \
+                   --body-file "$RUNNER_TEMP/summary.md"
+            pr=$(gh pr list --head "$BRANCH" --state open --json number --jq '.[0].number')
+          fi
+
+          gh pr merge "$pr" --squash --delete-branch
+
+      - name: Deploy site
+        if: steps.sync.outputs.changed == 'true'
+        # Merges made with the workflow token don't trigger other workflows,
+        # so start the Pages deploy explicitly.
+        run: gh workflow run deploy.yml --ref main
