@@ -87,7 +87,7 @@
                 else if (path.includes('/regions/oceania/')) region = 'oceania';
                 
                 if (region) {
-                    const newUrl = hash ? `database?region=${region}&country=${hash}` : `database?region=${region}`;
+                    const newUrl = hash ? `database.html?region=${region}&country=${hash}` : `database.html?region=${region}`;
                     window.location.href = newUrl;
                 }
             }
