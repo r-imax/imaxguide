@@ -44,12 +44,12 @@
             <section class="regions-section">
                 <h2>Explore by Region</h2>
                 <div class="regions-grid">
-                    <a href="database?region=americas" class="region-link" data-region="americas">Americas</a>
-                    <a href="database?region=europe" class="region-link" data-region="europe">Europe</a>
-                    <a href="database?region=asia" class="region-link" data-region="asia">Asia</a>
-                    <a href="database?region=africa" class="region-link" data-region="africa">Africa</a>
-                    <a href="database?region=oceania" class="region-link" data-region="oceania">Oceania</a>
-                    <a href="database" class="region-link">View All</a>
+                    <a href="database.html?region=americas" class="region-link" data-region="americas">Americas</a>
+                    <a href="database.html?region=europe" class="region-link" data-region="europe">Europe</a>
+                    <a href="database.html?region=asia" class="region-link" data-region="asia">Asia</a>
+                    <a href="database.html?region=africa" class="region-link" data-region="africa">Africa</a>
+                    <a href="database.html?region=oceania" class="region-link" data-region="oceania">Oceania</a>
+                    <a href="database.html" class="region-link">View All</a>
                 </div>
                 
             </section>
@@ -98,7 +98,7 @@
                 link.addEventListener('click', event => {
                     event.preventDefault();
 
-                    const url = new URL('database', window.location.href);
+                    const url = new URL('database.html', window.location.href);
                     url.searchParams.set('region', link.dataset.region);
                     window.location.href = url.href;
                 });
