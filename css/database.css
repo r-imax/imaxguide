@@ -4,19 +4,19 @@
     font-size: 2.4rem;
     font-weight: 700;
     margin-bottom: 8px;
-    color: #1a1a1a;
+    color: var(--color-text);
 }
 
 .page-subtitle {
     font-size: 0.95rem;
-    color: #666;
+    color: var(--color-text-secondary);
     margin-bottom: 40px;
 }
 
 /* Controls section */
 .controls {
-    background: white;
-    border: 1px solid #ddd;
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
     padding: 24px;
     margin-bottom: 24px;
 }
@@ -40,7 +40,7 @@
 .control-group label {
     font-size: 0.75rem;
     font-weight: 600;
-    color: #1a1a1a;
+    color: var(--color-text);
     text-transform: uppercase;
     letter-spacing: 0.5px;
     margin-bottom: 6px;
@@ -62,15 +62,15 @@
 .unit-toggle {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    border: 1px solid #ddd;
-    background: #f8f8f8;
+    border: 1px solid var(--color-border);
+    background: var(--color-surface-muted);
 }
 
 .unit-option {
     min-height: 38px;
     border: 0;
     background: transparent;
-    color: #555;
+    color: var(--color-text-secondary);
     font: inherit;
     font-size: 0.9rem;
     font-weight: 600;
@@ -78,12 +78,12 @@
 }
 
 .unit-option + .unit-option {
-    border-left: 1px solid #ddd;
+    border-left: 1px solid var(--color-border);
 }
 
 .unit-option.active {
-    background: #1a1a1a;
-    color: white;
+    background: var(--color-text);
+    color: var(--color-on-accent);
 }
 
 .controls-button-group {
@@ -106,8 +106,8 @@
 
 /* Table styles */
 .table-container {
-    background: white;
-    border: 1px solid #ddd;
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
     margin-bottom: 40px;
     position: relative;
     overflow: hidden;
@@ -116,7 +116,7 @@
 .table-scroll-wrapper {
     position: relative;
     overflow-x: auto;
-    scrollbar-color: #999 #eee;
+    scrollbar-color: var(--color-text-tertiary) var(--color-border-subtle);
     scrollbar-width: thin;
 }
 
@@ -128,7 +128,7 @@
     display: none;
     border: 0;
     background: transparent;
-    color: #1a1a1a;
+    color: var(--color-text);
     font-family: inherit;
     font-size: 2rem;
     font-weight: 700;
@@ -157,12 +157,12 @@
 }
 
 .table-scroll-wrapper::-webkit-scrollbar-track {
-    background: #eee;
+    background: var(--color-border-subtle);
 }
 
 .table-scroll-wrapper::-webkit-scrollbar-thumb {
-    background: #999;
-    border: 3px solid #eee;
+    background: var(--color-text-tertiary);
+    border: 3px solid var(--color-border-subtle);
     border-radius: 999px;
 }
 
@@ -174,15 +174,15 @@ table {
 }
 
 thead {
-    background: #f8f8f8;
-    border-bottom: 2px solid #ddd;
+    background: var(--color-surface-muted);
+    border-bottom: 2px solid var(--color-border);
 }
 
 th {
     text-align: left;
     padding: 14px 16px;
     font-weight: 600;
-    color: #1a1a1a;
+    color: var(--color-text);
     font-size: 0.8rem;
     text-transform: uppercase;
     letter-spacing: 0.3px;
@@ -192,22 +192,22 @@ th {
 }
 
 th:hover {
-    background: #f0f0f0;
+    background: var(--color-surface-hover);
 }
 
 td {
     padding: 12px 16px;
-    border-bottom: 1px solid #eee;
-    color: #555;
+    border-bottom: 1px solid var(--color-border-subtle);
+    color: var(--color-text-secondary);
 }
 
 tbody tr:hover {
-    background: #fafafa;
+    background: var(--color-bg);
 }
 
 .sort-indicator {
     font-size: 0.7rem;
-    color: #999;
+    color: var(--color-text-tertiary);
     margin-left: 6px;
     opacity: 0.6;
 }
@@ -228,7 +228,7 @@ tbody tr:hover {
 }
 
 .sortable-column .sort-button:focus {
-    outline: 2px solid rgba(0,102,204,0.15);
+    outline: 2px solid var(--color-accent-ring);
     outline-offset: 2px;
     border-radius: 3px;
 }
@@ -243,11 +243,11 @@ tbody tr:hover {
 
 /* Use aria-sort on the TH element to show direction */
 .sortable-column[aria-sort="ascending"] {
-    background: #f4fbff;
+    background: var(--color-accent-light);
 }
 
 .sortable-column[aria-sort="descending"] {
-    background: #f4fbff;
+    background: var(--color-accent-light);
 }
 
 .sortable-column[aria-sort="ascending"] .sort-indicator::after {
@@ -281,8 +281,8 @@ tbody tr:hover {
 }
 
 .stat-card {
-    background: #f0f4ff;
-    border: 1px solid #dce4f5;
+    background: var(--color-accent-light);
+    border: 1px solid var(--color-accent-border);
     padding: 24px;
     text-align: center;
 }
@@ -290,19 +290,19 @@ tbody tr:hover {
 .stat-number {
     font-size: 2.8rem;
     font-weight: 700;
-    color: #0066cc;
+    color: var(--color-accent);
     margin-bottom: 8px;
 }
 
 .stat-label {
     font-size: 0.9rem;
-    color: #555;
+    color: var(--color-text-secondary);
 }
 
 /* Region switcher */
 .region-switcher {
-    background: white;
-    border: 1px solid #ddd;
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
     padding: 16px;
     margin-bottom: 24px;
     display: flex;
@@ -313,13 +313,13 @@ tbody tr:hover {
 
 .region-switcher label {
     font-weight: 600;
-    color: #1a1a1a;
+    color: var(--color-text);
 }
 
 .region-switcher select {
     padding: 8px 10px;
-    border: 1px solid #ddd;
-    background: white;
+    border: 1px solid var(--color-border);
+    background: var(--color-surface);
 }
 
 /* Responsive */

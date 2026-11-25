@@ -11,8 +11,8 @@
 .nav-card,
 .about-section,
 .region-link {
-    background: white;
-    border: 1px solid #ddd;
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
     transition: border-color 0.15s ease;
 }
 
@@ -29,12 +29,12 @@
 .about-section:hover,
 .about-section:focus-within,
 .region-link:hover {
-    border-color: #0066cc;
+    border-color: var(--color-accent);
 }
 
 .nav-card .card-label {
     font-size: 0.75rem;
-    color: #0066cc;
+    color: var(--color-accent);
     text-transform: uppercase;
     letter-spacing: 1px;
     font-weight: 600;
@@ -46,12 +46,12 @@
     font-size: 1.4rem;
     font-weight: 600;
     margin-bottom: 12px;
-    color: #1a1a1a;
+    color: var(--color-text);
 }
 
 .nav-card p {
     font-size: 0.95rem;
-    color: #666;
+    color: var(--color-text-secondary);
     margin-bottom: 16px;
     line-height: 1.6;
     flex-grow: 1;
@@ -59,7 +59,7 @@
 
 .nav-card .meta {
     font-size: 0.85rem;
-    color: #999;
+    color: var(--color-text-tertiary);
 }
 
 .nav-card.coming-soon {
@@ -68,14 +68,14 @@
 }
 
 .nav-card.coming-soon:hover {
-    border-color: #ddd;
+    border-color: var(--color-border);
 }
 
 .nav-card .coming-badge {
     display: inline-block;
     font-size: 0.7rem;
-    color: #999;
-    border: 1px solid #ddd;
+    color: var(--color-text-tertiary);
+    border: 1px solid var(--color-border);
     padding: 4px 8px;
     margin-top: 12px;
 }
@@ -107,7 +107,7 @@
 
 .about-card p {
     font-size: 0.9rem;
-    color: #666;
+    color: var(--color-text-secondary);
 }
 
 /* Regions section */
@@ -131,7 +131,7 @@
     padding: 16px;
     text-align: center;
     text-decoration: none;
-    color: #0066cc;
+    color: var(--color-accent);
     font-weight: 600;
 }
 

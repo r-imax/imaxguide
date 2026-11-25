@@ -6,15 +6,117 @@
     box-sizing: border-box;
 }
 
+/*
+ * Colour tokens. Light is the default; dark applies when the system prefers
+ * dark (unless the visitor picked light with the toggle), or when the toggle
+ * sets data-theme="dark" on <html>. See js/theme.js.
+ */
 :root {
+    color-scheme: light;
     --color-bg: #fafafa;
-    --color-bg-alt: #ffffff;
+    --color-surface: #ffffff;
+    --color-surface-muted: #f5f5f5;
+    --color-surface-hover: #f0f0f0;
     --color-border: #ddd;
+    --color-border-subtle: #eee;
+    --color-border-strong: #ccc;
     --color-text: #1a1a1a;
     --color-text-secondary: #666;
-    --color-text-tertiary: #999;
+    --color-text-tertiary: #767676;
     --color-accent: #0066cc;
+    --color-accent-hover: #0052a3;
+    --color-on-accent: #ffffff;
     --color-accent-light: #f0f4ff;
+    --color-accent-border: #dce4f5;
+    --color-accent-ring: rgba(0, 102, 204, 0.15);
+    --color-error-bg: #f8d7da;
+    --color-error-text: #721c24;
+    --color-error-border: #f5c6cb;
+    --color-bg-alt: var(--color-surface);
+}
+
+@media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+        color-scheme: dark;
+        --color-bg: #0f1115;
+        --color-surface: #171a21;
+        --color-surface-muted: #1d212a;
+        --color-surface-hover: #232835;
+        --color-border: #2c313c;
+        --color-border-subtle: #232731;
+        --color-border-strong: #3a4150;
+        --color-text: #e8eaed;
+        --color-text-secondary: #a3a9b5;
+        --color-text-tertiary: #8b92a0;
+        --color-accent: #5aa9ff;
+        --color-accent-hover: #85bfff;
+        --color-on-accent: #0b1220;
+        --color-accent-light: rgba(90, 169, 255, 0.12);
+        --color-accent-border: rgba(90, 169, 255, 0.35);
+        --color-accent-ring: rgba(90, 169, 255, 0.25);
+        --color-error-bg: #3a1d21;
+        --color-error-text: #f5b7be;
+        --color-error-border: #5c2a31;
+    }
+}
+
+/* Same values as above, for an explicit choice made with the toggle. */
+:root[data-theme="dark"] {
+    color-scheme: dark;
+    --color-bg: #0f1115;
+    --color-surface: #171a21;
+    --color-surface-muted: #1d212a;
+    --color-surface-hover: #232835;
+    --color-border: #2c313c;
+    --color-border-subtle: #232731;
+    --color-border-strong: #3a4150;
+    --color-text: #e8eaed;
+    --color-text-secondary: #a3a9b5;
+    --color-text-tertiary: #8b92a0;
+    --color-accent: #5aa9ff;
+    --color-accent-hover: #85bfff;
+    --color-on-accent: #0b1220;
+    --color-accent-light: rgba(90, 169, 255, 0.12);
+    --color-accent-border: rgba(90, 169, 255, 0.35);
+    --color-accent-ring: rgba(90, 169, 255, 0.25);
+    --color-error-bg: #3a1d21;
+    --color-error-text: #f5b7be;
+    --color-error-border: #5c2a31;
+}
+
+/* Theme toggle (inserted by js/theme.js) */
+.theme-toggle {
+    position: fixed;
+    top: 12px;
+    right: 12px;
+    z-index: 100;
+    width: 40px;
+    height: 40px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    border: 1px solid var(--color-border);
+    border-radius: 50%;
+    background: var(--color-surface);
+    color: var(--color-text);
+    cursor: pointer;
+    transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.theme-toggle:hover {
+    background: var(--color-surface-hover);
+    border-color: var(--color-border-strong);
+}
+
+.theme-toggle:focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
+}
+
+.theme-toggle svg {
+    width: 20px;
+    height: 20px;
 }
 
 body {
@@ -76,7 +178,7 @@ body {
 .btn {
     padding: 10px 16px;
     background: var(--color-accent);
-    color: white;
+    color: var(--color-on-accent);
     border: 1px solid var(--color-accent);
     font-size: 0.9rem;
     font-weight: 600;
@@ -85,19 +187,19 @@ body {
 }
 
 .btn:hover {
-    background: #0052a3;
-    border-color: #0052a3;
+    background: var(--color-accent-hover);
+    border-color: var(--color-accent-hover);
 }
 
 .btn-secondary {
-    background: white;
+    background: var(--color-surface);
     color: var(--color-text);
     border-color: var(--color-border);
 }
 
 .btn-secondary:hover {
-    background: #f5f5f5;
-    border-color: #ccc;
+    background: var(--color-surface-muted);
+    border-color: var(--color-border-strong);
 }
 
 /* Form controls */
@@ -105,7 +207,7 @@ select, input {
     width: 100%;
     padding: 8px 10px;
     border: 1px solid var(--color-border);
-    background: white;
+    background: var(--color-surface);
     color: var(--color-text);
     font-family: inherit;
     font-size: 0.95rem;
@@ -117,7 +219,7 @@ select:focus, input:focus {
 }
 
 select option {
-    background: white;
+    background: var(--color-surface);
     color: var(--color-text);
 }
 
@@ -134,7 +236,7 @@ select option {
 .loading-spinner {
     width: 40px;
     height: 40px;
-    border: 3px solid #e0e0e0;
+    border: 3px solid var(--color-border);
     border-top: 3px solid var(--color-accent);
     border-radius: 50%;
     animation: spin 0.8s linear infinite;
@@ -148,12 +250,12 @@ select option {
 
 /* Error states */
 .error {
-    background: #f8d7da;
-    color: #721c24;
+    background: var(--color-error-bg);
+    color: var(--color-error-text);
     padding: 16px;
     border-radius: 6px;
     margin: 20px 0;
-    border: 1px solid #f5c6cb;
+    border: 1px solid var(--color-error-border);
 }
 
 .error-container {

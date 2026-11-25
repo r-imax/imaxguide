@@ -7,6 +7,7 @@
     <meta name="description" content="Learn about the IMAX Theatre Database project and how to contribute.">
     
     <link rel="stylesheet" href="../css/shared.css">
+    <script src="../js/theme.js"></script>
     <link rel="stylesheet" href="../css/database.css">
     
     <style>
@@ -18,11 +19,11 @@
             font-size: 1.8rem;
             font-weight: 700;
             margin-bottom: 24px;
-            color: #1a1a1a;
+            color: var(--color-text);
         }
 
         .about-section p {
-            color: #666;
+            color: var(--color-text-secondary);
             margin-bottom: 16px;
             line-height: 1.7;
         }
@@ -35,8 +36,8 @@
         }
 
         .stat-card {
-            background: #f0f4ff;
-            border: 1px solid #dce4f5;
+            background: var(--color-accent-light);
+            border: 1px solid var(--color-accent-border);
             padding: 24px;
             text-align: center;
         }
@@ -44,19 +45,19 @@
         .stat-number {
             font-size: 2.4rem;
             font-weight: 700;
-            color: #0066cc;
+            color: var(--color-accent);
             margin-bottom: 8px;
         }
 
         .stat-label {
             font-size: 0.9rem;
-            color: #555;
+            color: var(--color-text-secondary);
         }
 
         .highlight-box {
-            background: white;
-            border: 1px solid #ddd;
-            border-left: 4px solid #0066cc;
+            background: var(--color-surface);
+            border: 1px solid var(--color-border);
+            border-left: 4px solid var(--color-accent);
             padding: 20px;
             margin: 24px 0;
         }
@@ -69,8 +70,8 @@
         }
 
         .card {
-            background: white;
-            border: 1px solid #ddd;
+            background: var(--color-surface);
+            border: 1px solid var(--color-border);
             padding: 20px;
         }
 
@@ -78,17 +79,17 @@
             font-size: 1.1rem;
             font-weight: 600;
             margin-bottom: 12px;
-            color: #1a1a1a;
+            color: var(--color-text);
         }
 
         .card p {
             font-size: 0.95rem;
-            color: #666;
+            color: var(--color-text-secondary);
             margin: 0;
         }
 
         .card a {
-            color: #0066cc;
+            color: var(--color-accent);
         }
 
         .card a:hover {
