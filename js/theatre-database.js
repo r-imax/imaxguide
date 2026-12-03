@@ -926,15 +926,13 @@ class TheatreDatabase {
         }
         
         if (country) {
-            const countryMap = {
-                'canada': 'Canada',
-                'unitedstates': 'United States',
-                'unitedkingdom': 'United Kingdom'
-            };
-            const countryName = countryMap[country.toLowerCase()] || 
-                              country.charAt(0).toUpperCase() + country.slice(1);
+            // Match ignoring case, spaces and punctuation, so old file-name
+            // style links ("southkorea", "curacao") find "South Korea", "Curaçao".
+            const normalize = value => value.normalize('NFD').replace(/[^a-z0-9]/gi, '').toLowerCase();
             const countrySelect = document.getElementById('countrySelect');
-            if (countrySelect) {
+            const countryName = countrySelect && Array.from(countrySelect.options)
+                .find(option => option.value && normalize(option.value) === normalize(country))?.value;
+            if (countrySelect && countryName) {
                 countrySelect.value = countryName;
                 this.updateAdminDivisionFilter();
                 shouldApplyFilters = true;
@@ -960,6 +958,9 @@ class TheatreDatabase {
         if (city) {
             const citySelect = document.getElementById('citySelect');
             if (citySelect) {
+                // The city list is only filled when a province was restored;
+                // fill it for the selected region/country otherwise.
+                if (citySelect.options.length <= 1) this.updateCityFilter();
                 const cityValue = Array.from(citySelect.options)
                     .find(option => 
                         option.value.toLowerCase() === city.toLowerCase() ||

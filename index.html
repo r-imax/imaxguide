@@ -75,25 +75,6 @@
     </div>
 
     <script>
-        function handleLegacyHomepageUrls() {
-            const path = window.location.pathname;
-            const hash = window.location.hash.substring(1);
-            
-            if (path.includes('/regions/')) {
-                let region = '';
-                if (path.includes('/regions/americas/')) region = 'americas';
-                else if (path.includes('/regions/europe/')) region = 'europe';
-                else if (path.includes('/regions/asia/')) region = 'asia';
-                else if (path.includes('/regions/africa/')) region = 'africa';
-                else if (path.includes('/regions/oceania/')) region = 'oceania';
-                
-                if (region) {
-                    const newUrl = hash ? `database.html?region=${region}&country=${hash}` : `database.html?region=${region}`;
-                    window.location.href = newUrl;
-                }
-            }
-        }
-
         function setupRegionLinks() {
             document.querySelectorAll('[data-region]').forEach(link => {
                 link.addEventListener('click', event => {
@@ -107,7 +88,6 @@
         }
         
         document.addEventListener('DOMContentLoaded', () => {
-            handleLegacyHomepageUrls();
             setupRegionLinks();
         });
     </script>
