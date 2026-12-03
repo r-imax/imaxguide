@@ -274,8 +274,11 @@ def main():
             print(f"❌ No CSV files found in {data_dir} (searched recursively)")
             sys.exit(1)
         
-        # Filter out readme.md files and other non-data files
-        csv_files = [f for f in csv_files if f.name.lower() != 'readme.md']
+        # Filter out readme.md files and other non-data files.
+        # data/theatres.csv is the community sheet snapshot; it has its own
+        # columns and is checked by scripts/sync_sheet.py, not here.
+        csv_files = [f for f in csv_files
+                     if f.name.lower() != 'readme.md' and f.resolve() != (data_dir / 'theatres.csv').resolve()]
         
         print(f"🔍 Found {len(csv_files)} CSV files to validate (searching subdirectories)")
         
