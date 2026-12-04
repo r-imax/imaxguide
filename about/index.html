@@ -116,13 +116,17 @@
                 <strong>History:</strong> A comprehensive IMAX theatre list was previously available on Wikipedia but was removed. This site exists to provide a freely accessible database with enhanced search and filtering capabilities.
             </div>
 
+            <div class="highlight-box">
+                <strong>Where the data comes from:</strong> The theatre list is a copy of a <a href="https://docs.google.com/spreadsheets/d/1asNKZ3g5h0r8I99adtetgWralttHixkfRPPWcxc1EyE/htmlview" target="_blank" rel="noopener">community-maintained IMAX spreadsheet</a>, refreshed daily. Every change is recorded as a <a href="https://github.com/r-imax/imaxguide/pulls?q=is%3Apr+label%3Adata-sync" target="_blank" rel="noopener">data sync pull request</a> on GitHub.
+            </div>
+
             <div class="stats-grid">
                 <div class="stat-card">
-                    <div class="stat-number">476+</div>
+                    <div class="stat-number" id="theatreCount">1,800+</div>
                     <div class="stat-label">Theatres</div>
                 </div>
                 <div class="stat-card">
-                    <div class="stat-number">51</div>
+                    <div class="stat-number" id="countryCount">80+</div>
                     <div class="stat-label">Countries</div>
                 </div>
                 <div class="stat-card">
@@ -193,5 +197,15 @@
             </div>
         </footer>
     </div>
+    <script>
+        fetch('../data/meta.json')
+            .then(response => (response.ok ? response.json() : null))
+            .then(meta => {
+                if (!meta) return;
+                if (meta.count) document.getElementById('theatreCount').textContent = meta.count.toLocaleString();
+                if (meta.countries) document.getElementById('countryCount').textContent = meta.countries;
+            })
+            .catch(() => { /* keep the fallback numbers */ });
+    </script>
 </body>
 </html>
