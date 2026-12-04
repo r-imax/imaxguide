@@ -1,1095 +1,726 @@
-/**
- * Shared Theatre Database Module
- * Core functionality for IMAX theatre database pages
+/*
+ * IMAX Theatre Database page.
+ *
+ * Reads data/theatres.csv (a copy of the community sheet's "Open Theaters"
+ * tab, refreshed daily by scripts/sync_sheet.py) and shows it with the
+ * sheet's own columns. Everything is filtered in the browser, and the
+ * current view is kept in the address so it can be shared.
  */
+(function () {
+    'use strict';
 
-class TheatreDatabase {
-    constructor(config = {}) {
-        this.csvFiles = config.csvFiles || [];
-        this.region = config.region || null;
-        this.enableComparison = config.enableComparison || false;
-        this.showRegionColumn = config.showRegionColumn || false;
-        this.dataPath = config.dataPath || 'data/';
-        
-        // Global state
-        this.allTheatres = [];
-        this.filteredTheatres = [];
-        this.currentUnit = 'metric';
-        
-        // Administrative division column mapping
-        this.ADMIN_DIVISION_COLUMNS = ['Province', 'State', 'Region', 'District', 'Prefecture', 'Canton', 'Country', 'Emirate'];
-        
-        // Cache for loaded data
-        this.dataCache = new Map();
+    const DATA_URL = 'data/theatres.csv';
+    const META_URL = 'data/meta.json';
+    const PAGE_SIZE = 100;
 
-        this.sortState = {
-            field: null,
-            direction: null
+    const REGIONS = {
+        americas: 'Americas',
+        europe: 'Europe',
+        asia: 'Asia',
+        africa: 'Africa',
+        oceania: 'Oceania'
+    };
+
+    // Region for each country in the sheet (UN geoscheme). Countries missing
+    // here still show up everywhere except under a region filter.
+    const COUNTRY_REGION = {
+        americas: ['Argentina', 'Aruba', 'Bahamas', 'Brazil', 'Canada', 'Chile', 'Colombia',
+            'Costa Rica', 'Curaçao', 'Ecuador', 'El Salvador', 'Guatemala', 'Mexico', 'Panama',
+            'Peru', 'Trinidad and Tobago', 'USA'],
+        europe: ['Austria', 'Belgium', 'Bulgaria', 'Croatia', 'Czechia', 'Denmark', 'Estonia',
+            'Finland', 'France', 'Germany', 'Greece', 'Hungary', 'Ireland', 'Italy', 'Kosovo',
+            'Latvia', 'Lithuania', 'Luxembourg', 'Netherlands', 'Norway', 'Poland', 'Portugal',
+            'Romania', 'Serbia', 'Slovakia', 'Spain', 'Sweden', 'Switzerland', 'Ukraine',
+            'United Kingdom'],
+        asia: ['Azerbaijan', 'Bahrain', 'Cambodia', 'China', 'Georgia', 'Hong Kong', 'India',
+            'Indonesia', 'Iraq', 'Israel', 'Japan', 'Jordan', 'Kazakhstan', 'Kuwait', 'Kyrgyzstan',
+            'Lebanon', 'Malaysia', 'Mongolia', 'Oman', 'Philippines', 'Qatar', 'Saudi Arabia',
+            'Singapore', 'South Korea', 'Sri Lanka', 'Taiwan', 'Thailand', 'Turkey',
+            'United Arab Emirates', 'Uzbekistan', 'Vietnam'],
+        africa: ['Angola', 'Egypt', 'Kenya', 'Morocco', 'Nigeria', 'South Africa'],
+        oceania: ['Australia', 'New Zealand']
+    };
+
+    // Other spellings used in old links, matched after normalising.
+    const COUNTRY_ALIASES = {
+        unitedstates: 'USA',
+        unitedstatesofamerica: 'USA',
+        us: 'USA',
+        uk: 'United Kingdom',
+        greatbritain: 'United Kingdom',
+        czechrepublic: 'Czechia',
+        uae: 'United Arab Emirates',
+        korea: 'South Korea',
+        turkiye: 'Turkey'
+    };
+
+    // Old ?projector= values from the previous site.
+    const LEGACY_PROJECTORS = {
+        imaxgtlaser: ['GT Laser'],
+        imaxlaserxt: ['XT Laser'],
+        imaxcola: ['Commercial Laser'],
+        imaxdigital: ['Xenon']
+    };
+
+    const FACETS = [
+        { id: 'type', column: 'Theater Type' },
+        { id: 'projector', column: 'Digital Projector' },
+        { id: 'film', column: 'Film Projector' }
+    ];
+
+    // Shortcuts that tick facet values. They match the sheet's own
+    // "1.43:1 Laser" and "70mm Theaters" tabs.
+    const PRESETS = [
+        { id: 'laser143', label: '1.43:1 Laser', facet: 'type', test: value => value.includes('1.43:1') },
+        { id: 'film70', label: '70mm film', facet: 'film', test: value => value !== 'N/A' }
+    ];
+
+    const HEIGHT = { m: 'Screen Height in m', ft: 'Screen Height in ft' };
+    const WIDTH = { m: 'Screen Width in m', ft: 'Screen Width in ft' };
+
+    // Columns in the sheet's order. Height and width show the metres or feet
+    // column depending on the unit toggle.
+    const COLUMNS = [
+        { id: 'name', field: 'Name', className: 'col-name' },
+        { id: 'country', field: 'Country' },
+        { id: 'city', field: 'City' },
+        { id: 'state', field: 'State/Province/Region' },
+        { id: 'type', field: 'Theater Type' },
+        { id: 'projector', field: 'Digital Projector' },
+        { id: 'film', field: 'Film Projector' },
+        { id: 'height', field: units => HEIGHT[units], label: units => `Screen Height (${units})`, numeric: true },
+        { id: 'width', field: units => WIDTH[units], label: units => `Screen Width (${units})`, numeric: true },
+        { id: 'screen', field: 'Screen Type' },
+        { id: 'last70', field: 'Last known 70mm Film' },
+        { id: 'website', field: 'Website', className: 'col-website' }
+    ];
+
+    const EMPTY_LABEL = 'Not listed';
+
+    const normalize = value => String(value || '')
+        .normalize('NFD')
+        .replace(/[̀-ͯ]/g, '')
+        .toLowerCase();
+    const slug = value => normalize(value).replace(/[^a-z0-9]/g, '');
+
+    function escapeHtml(value) {
+        return String(value).replace(/[&<>"']/g, ch => ({
+            '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+        })[ch]);
+    }
+
+    // RFC 4180 CSV parser (quoted fields, doubled quotes, newlines in quotes).
+    function parseCsv(text) {
+        const rows = [];
+        let row = [];
+        let field = '';
+        let quoted = false;
+        text = text.replace(/^﻿/, '');
+        for (let i = 0; i < text.length; i++) {
+            const ch = text[i];
+            if (quoted) {
+                if (ch === '"') {
+                    if (text[i + 1] === '"') { field += '"'; i++; } else { quoted = false; }
+                } else {
+                    field += ch;
+                }
+            } else if (ch === '"') {
+                quoted = true;
+            } else if (ch === ',') {
+                row.push(field);
+                field = '';
+            } else if (ch === '\n' || ch === '\r') {
+                if (ch === '\r' && text[i + 1] === '\n') i++;
+                row.push(field);
+                rows.push(row);
+                row = [];
+                field = '';
+            } else {
+                field += ch;
+            }
+        }
+        if (field !== '' || row.length) {
+            row.push(field);
+            rows.push(row);
+        }
+        const header = rows.shift() || [];
+        return {
+            header,
+            rows: rows
+                .filter(values => values.some(v => v.trim() !== ''))
+                .map(values => Object.fromEntries(header.map((h, i) => [h, (values[i] || '').trim()])))
         };
-        this.sortConfigByField = {};
     }
 
-    // Initialize the application
-    async initialize() {
-        this.handleUrlRedirects();
-        this.setupSortableHeaders();
-        await this.loadData();
-        this.setupEventListeners();
-        this.handleUrlParameters();
+    function toCsv(header, rows) {
+        const cell = value => (/[",\n\r]/.test(value) ? `"${value.replace(/"/g, '""')}"` : value);
+        return [header, ...rows.map(row => header.map(h => row[h] || ''))]
+            .map(values => values.map(cell).join(','))
+            .join('\n') + '\n';
     }
 
-    // Handle backward compatibility redirects
-    handleUrlRedirects() {
-        // No longer redirecting ?region= to individual HTML pages since they are consolidated.
-        // Left here for any future hash or legacy parameter handling.
-        const hash = window.location.hash.substring(1);
-        if (hash) {
-            // If someone accesses database.html#germany
-            window.location.hash = '';
-            const newUrl = new URL(window.location);
-            newUrl.searchParams.set('country', hash.toLowerCase());
-            window.history.replaceState({}, '', newUrl);
-        }
-    }
-
-    // Load data based on configuration
-    async loadData() {
-        try {
-            this.showLoading();
-            this.allTheatres = [];
-            
-            // Use cached data if available
-            const cacheKey = this.region || 'global';
-            if (this.dataCache.has(cacheKey)) {
-                this.allTheatres = this.dataCache.get(cacheKey);
-                this.initializeInterface();
-                return;
-            }
-            
-            const filesToLoad = this.region ? 
-                this.csvFiles.filter(file => file.region === this.region) : 
-                this.csvFiles;
-            
-            const loadedFiles = await Promise.all(filesToLoad.map(async (csvConfig) => {
-                try {
-                    const response = await fetch(`${this.dataPath}${csvConfig.filename}`);
-                    if (!response.ok) {
-                        return [];
-                    }
-
-                    const csvText = await response.text();
-                    return await this.parseCSV(csvText, csvConfig);
-
-                } catch (error) {
-                    // File load error - continue with next file
-                    return [];
-                }
-            }));
-
-            this.allTheatres = loadedFiles.flat();
-            
-            // Cache the loaded data
-            this.dataCache.set(cacheKey, [...this.allTheatres]);
-            this.initializeInterface();
-            
-        } catch (error) {
-            this.showError(`Failed to load theatre data: ${error.message}`);
-            this.hideLoading();
-        }
-    }
-
-    // Parse CSV data
-    parseCSV(csvText, csvConfig) {
-        return new Promise((resolve) => {
-            Papa.parse(csvText, {
-                header: true,
-                skipEmptyLines: true,
-                complete: (results) => {
-                    
-                    const processedData = results.data.map(row => {
-                        let adminDivValue = '';
-                        
-                        if (csvConfig.adminDivisionColumn && row[csvConfig.adminDivisionColumn]) {
-                            adminDivValue = row[csvConfig.adminDivisionColumn];
-                        } else if (csvConfig.adminDivisionColumn === null) {
-                            adminDivValue = '';
-                        } else {
-                            for (const col of this.ADMIN_DIVISION_COLUMNS) {
-                                if (row[col]) {
-                                    adminDivValue = row[col];
-                                    break;
-                                }
-                            }
-                        }
-                        
-                        const processedRow = {
-                            ...row,
-                            Region: csvConfig.region,
-                            Country: csvConfig.country,
-                            'Administrative Division': adminDivValue
-                        };
-                        
-                        return processedRow;
-                    });
-                    
-                    resolve(processedData);
-                }
+    class TheatreDatabase {
+        constructor() {
+            this.header = [];
+            this.theatres = [];
+            this.facetValues = {};
+            this.regionOf = {};
+            Object.entries(COUNTRY_REGION).forEach(([region, countries]) => {
+                countries.forEach(country => { this.regionOf[country] = region; });
             });
-        });
-    }
-
-    // Initialize interface after data loading
-    initializeInterface() {
-        this.populateFilters();
-        this.filteredTheatres = [...this.allTheatres];
-        this.renderTable();
-        this.updateStats();
-        this.hideLoading();
-    }
-
-    // Setup event listeners
-    setupEventListeners() {
-        // Region filter
-        const regionSelect = document.getElementById('regionSelect');
-        if (regionSelect) {
-            regionSelect.addEventListener('change', () => {
-                this.updateCountryFilter();
-                this.updateAdminDivisionFilter();
-                this.updateCityFilter();
-                this.applyFilters();
-            });
+            this.state = this.defaultState();
+            this.el = id => document.getElementById(id);
         }
 
-        // Country filter
-        const countrySelect = document.getElementById('countrySelect');
-        if (countrySelect) {
-            countrySelect.addEventListener('change', () => {
-                this.updateAdminDivisionFilter();
-                this.updateCityFilter();
-                this.applyFilters();
-            });
-        }
-
-        // Admin division filter
-        const adminDivSelect = document.getElementById('adminDivSelect');
-        if (adminDivSelect) {
-            adminDivSelect.addEventListener('change', () => {
-                this.updateCityFilter();
-                this.applyFilters();
-            });
-        }
-
-        // City filter
-        const citySelect = document.getElementById('citySelect');
-        if (citySelect) {
-            citySelect.addEventListener('change', () => {
-                this.applyFilters();
-            });
-        }
-
-        // Projector filter
-        const projectorFilter = document.getElementById('projectorFilter');
-        if (projectorFilter) {
-            projectorFilter.addEventListener('change', () => {
-                this.applyFilters();
-            });
-        }
-
-        // Search input - with debouncing to prevent performance issues
-        const searchInput = document.getElementById('searchInput');
-        if (searchInput) {
-            let searchDebounceTimer;
-            searchInput.addEventListener('input', () => {
-                clearTimeout(searchDebounceTimer);
-                searchDebounceTimer = setTimeout(() => {
-                    this.applyFilters();
-                }, 300);
-            });
-        }
-
-        // Unit toggle
-        const unitOptions = document.querySelectorAll('.unit-option');
-        unitOptions.forEach(option => {
-            option.addEventListener('click', (e) => {
-                this.toggleUnits(e.target.dataset.unit);
-            });
-        });
-
-        // Enhanced filters
-        const screenSizeFilter = document.getElementById('screenSizeFilter');
-        if (screenSizeFilter) {
-            screenSizeFilter.addEventListener('change', () => {
-                this.applyFilters();
-            });
-        }
-
-        const aspectRatioFilter = document.getElementById('aspectRatioFilter');
-        if (aspectRatioFilter) {
-            aspectRatioFilter.addEventListener('change', () => {
-                this.applyFilters();
-            });
-        }
-
-        const filmCapabilityFilter = document.getElementById('filmCapabilityFilter');
-        if (filmCapabilityFilter) {
-            filmCapabilityFilter.addEventListener('change', () => {
-                this.applyFilters();
-            });
-        }
-
-        // Reset button
-        const resetBtn = document.getElementById('resetBtn');
-        if (resetBtn) {
-            resetBtn.addEventListener('click', () => {
-                this.resetFilters();
-            });
-        }
-
-        // Export button
-        const exportBtn = document.getElementById('exportBtn');
-        if (exportBtn) {
-            exportBtn.addEventListener('click', () => {
-                this.exportData();
-            });
-        }
-
-        // Statistics button
-        const statsBtn = document.getElementById('statsBtn');
-        if (statsBtn) {
-            statsBtn.addEventListener('click', () => {
-                const statsContainer = document.getElementById('statsContainer');
-                if (statsContainer) {
-                    statsContainer.classList.toggle('show');
-                }
-            });
-        }
-
-        this.setupTableScrollArrow();
-    }
-
-    setupTableScrollArrow() {
-        const tableWrapper = document.querySelector('.table-scroll-wrapper');
-        const tableScrollArrow = document.getElementById('tableScrollArrow');
-        if (!tableWrapper || !tableScrollArrow) return;
-
-        tableScrollArrow.addEventListener('click', () => {
-            tableWrapper.scrollBy({
-                left: Math.min(tableWrapper.clientWidth * 0.8, 700),
-                behavior: 'smooth'
-            });
-        });
-
-        tableWrapper.addEventListener('scroll', () => this.updateTableScrollArrow());
-        window.addEventListener('scroll', () => this.updateTableScrollArrow());
-        window.addEventListener('resize', () => this.updateTableScrollArrow());
-    }
-
-    updateTableScrollArrow() {
-        const tableContainer = document.getElementById('tableContainer');
-        const tableWrapper = document.querySelector('.table-scroll-wrapper');
-        const tableScrollArrow = document.getElementById('tableScrollArrow');
-        if (!tableContainer || !tableWrapper || !tableScrollArrow) return;
-
-        const rect = tableContainer.getBoundingClientRect();
-        const isTableVisible = rect.bottom > 80 && rect.top < window.innerHeight - 80;
-        const canScrollRight = tableWrapper.scrollLeft + tableWrapper.clientWidth < tableWrapper.scrollWidth - 2;
-
-        const viewportCenterInTable = (window.innerHeight / 2) - rect.top;
-        const arrowTop = Math.min(Math.max(viewportCenterInTable, 48), tableContainer.offsetHeight - 48);
-        tableScrollArrow.style.top = `${arrowTop}px`;
-        tableScrollArrow.classList.toggle('is-visible', isTableVisible && canScrollRight);
-    }
-
-    setupSortableHeaders() {
-        const headers = document.querySelectorAll('#theatreTable thead th[data-sort-field]');
-        headers.forEach(header => {
-            const button = header.querySelector('.sort-button');
-            const field = header.dataset.sortField;
-            if (!button || !field) {
-                return;
-            }
-
-            this.sortConfigByField[field] = {
-                type: header.dataset.sortType || 'text'
+        defaultState() {
+            return {
+                q: '',
+                region: '',
+                country: '',
+                state: '',
+                city: '',
+                facets: Object.fromEntries(FACETS.map(f => [f.id, new Set()])),
+                units: 'm',
+                sort: '',
+                dir: 1,
+                limit: PAGE_SIZE
             };
+        }
 
-            header.setAttribute('aria-sort', 'none');
+        async initialize() {
+            try {
+                const [csvText, meta] = await Promise.all([
+                    fetch(DATA_URL).then(response => {
+                        if (!response.ok) throw new Error(`${DATA_URL}: HTTP ${response.status}`);
+                        return response.text();
+                    }),
+                    fetch(META_URL).then(response => (response.ok ? response.json() : null)).catch(() => null)
+                ]);
+                this.load(parseCsv(csvText));
+                this.showMeta(meta);
+                this.buildFacets();
+                this.readUrl();
+                // The type and projector filters start folded away on phones.
+                // Wider screens hide the fold control, so keep them open there.
+                const phone = window.matchMedia('(max-width: 720px)');
+                this.el('facetPanel').open = !phone.matches;
+                phone.addEventListener('change', () => {
+                    if (!phone.matches) this.el('facetPanel').open = true;
+                });
+                this.bindEvents();
+                this.el('loadingDiv').hidden = true;
+                this.el('results').hidden = false;
+                this.render();
+            } catch (error) {
+                console.error(error);
+                this.el('loadingDiv').hidden = true;
+                const box = this.el('errorDiv');
+                box.textContent = `Couldn't load the theatre data (${error.message}). Please try again later.`;
+                box.hidden = false;
+            }
+        }
 
-            button.addEventListener('click', () => {
-                this.toggleSort(field);
+        load({ header, rows }) {
+            this.header = header;
+            this.theatres = rows.map(row => {
+                const theatre = { ...row };
+                Object.defineProperty(theatre, '_search', {
+                    value: normalize([row.Name, row.City, row['State/Province/Region'], row.Country,
+                        row['Theater Type'], row['Digital Projector'], row['Film Projector'],
+                        row['Last known 70mm Film']].join(' ')),
+                    enumerable: false
+                });
+                return theatre;
             });
-        });
-
-        this.updateSortHeaders();
-    }
-
-    toggleSort(field) {
-        if (this.sortState.field !== field || this.sortState.direction === null) {
-            this.sortState = { field, direction: 'descending' };
-        } else if (this.sortState.direction === 'descending') {
-            this.sortState = { field, direction: 'ascending' };
-        } else {
-            this.sortState = { field: null, direction: null };
         }
 
-        this.updateSortHeaders();
-        this.renderTable();
-    }
+        showMeta(meta) {
+            const node = this.el('dataUpdated');
+            if (!node || !meta || !meta.synced) return;
+            const date = new Date(meta.synced);
+            if (Number.isNaN(date.getTime())) return;
+            node.querySelector('time').dateTime = meta.synced;
+            node.querySelector('time').textContent = date.toLocaleDateString(undefined, {
+                year: 'numeric', month: 'long', day: 'numeric'
+            });
+            if (meta.source) node.querySelector('a').href = meta.source;
+            node.hidden = false;
+        }
 
-    updateSortHeaders() {
-        const headers = document.querySelectorAll('#theatreTable thead th[data-sort-field]');
+        // ---- Filtering --------------------------------------------------
 
-        headers.forEach(header => {
-            const button = header.querySelector('.sort-button');
-            const isActive = header.dataset.sortField === this.sortState.field && this.sortState.direction;
-            const ariaSort = isActive ? this.sortState.direction : 'none';
-            const nextDirection = this.getNextSortDirection(header.dataset.sortField);
-            const nextAction = nextDirection || 'unsorted';
-            const label = header.querySelector('.sort-label')?.textContent.trim() || header.dataset.sortField;
-
-            header.setAttribute('aria-sort', ariaSort);
-
-            if (button) {
-                const labelText = `Sort by ${label} (${nextAction} next)`;
-                button.setAttribute('title', labelText);
-                button.setAttribute('aria-label', labelText);
+        // True if the theatre passes every active filter, ignoring the ones
+        // named in `skip` (used to count what each option would give).
+        matches(theatre, skip = '') {
+            const s = this.state;
+            if (s.region && !skip.includes('region') && this.regionOf[theatre.Country] !== s.region) return false;
+            if (s.country && !skip.includes('country') && theatre.Country !== s.country) return false;
+            if (s.state && !skip.includes('state') && theatre['State/Province/Region'] !== s.state) return false;
+            if (s.city && !skip.includes('city') && theatre.City !== s.city) return false;
+            for (const facet of FACETS) {
+                const selected = s.facets[facet.id];
+                if (selected.size && !skip.includes(facet.id) && !selected.has(theatre[facet.column])) return false;
             }
-        });
-    }
-
-    getNextSortDirection(field) {
-        if (this.sortState.field !== field || this.sortState.direction === null) {
-            return 'descending';
-        }
-
-        if (this.sortState.direction === 'descending') {
-            return 'ascending';
-        }
-
-        return null;
-    }
-
-    // Populate filter dropdowns
-    populateFilters() {
-        if (this.region) {
-            // Regional page - hide region filter, populate others
-            const regionSelect = document.getElementById('regionSelect');
-            if (regionSelect) {
-                regionSelect.style.display = 'none';
-                regionSelect.parentElement.style.display = 'none';
-            }
-            this.populateRegionalFilters();
-        } else {
-            // Global page - populate all filters including region
-            this.populateGlobalFilters();
-        }
-        
-        // Populate projector filter (not dependent on location)
-        const projectors = [...new Set(this.allTheatres.map(t => t['Digital Projector']).filter(Boolean))].sort();
-        this.populateSelect('projectorFilter', projectors, 'All Projectors');
-    }
-
-    // Populate filters for regional pages
-    populateRegionalFilters() {
-        // Countries in this region
-        const countries = [...new Set(this.allTheatres.map(t => t.Country).filter(Boolean))].sort();
-        this.populateSelect('countrySelect', countries, 'All Countries/Areas');
-        
-        // Admin divisions (initially all)
-        const adminDivs = [...new Set(this.allTheatres.map(t => t['Administrative Division']).filter(Boolean))].sort();
-        this.populateSelect('adminDivSelect', adminDivs, 'All Provinces/States');
-        
-        // Cities (initially all)  
-        const cities = [...new Set(this.allTheatres.map(t => t.City).filter(Boolean))].sort();
-        this.populateSelect('citySelect', cities, 'All Cities');
-    }
-
-    // Populate filters for global page
-    populateGlobalFilters() {
-        // Regions
-        const regions = [...new Set(this.allTheatres.map(t => t.Region))].sort();
-        this.populateSelect('regionSelect', regions, 'All Regions');
-        
-        // Populate dependent filters with all options initially
-        this.updateCountryFilter();
-        this.updateAdminDivisionFilter();
-        this.updateCityFilter();
-    }
-
-    // Utility to populate a select element
-    populateSelect(elementId, options, defaultText = '') {
-        const selectElement = document.getElementById(elementId);
-        if (!selectElement) return;
-        
-        const firstOption = selectElement.querySelector('option');
-        selectElement.innerHTML = '';
-        
-        if (firstOption && defaultText) {
-            firstOption.textContent = defaultText;
-            selectElement.appendChild(firstOption);
-        }
-        
-        options.forEach(option => {
-            const optionElement = document.createElement('option');
-            optionElement.value = option;
-            optionElement.textContent = option;
-            selectElement.appendChild(optionElement);
-        });
-    }
-
-    // Clear dependent filters
-    clearDependentFilters() {
-        ['countrySelect', 'adminDivSelect', 'citySelect'].forEach(id => {
-            const select = document.getElementById(id);
-            if (select) {
-                const firstOption = select.querySelector('option');
-                select.innerHTML = '';
-                if (firstOption) {
-                    select.appendChild(firstOption);
+            if (this.searchTerms.length && !skip.includes('q')) {
+                for (const term of this.searchTerms) {
+                    if (!theatre._search.includes(term)) return false;
                 }
             }
-        });
-    }
-
-    // Update cascading filters
-    updateCountryFilter() {
-        const selectedRegion = document.getElementById('regionSelect')?.value;
-        let countries;
-        
-        if (selectedRegion && selectedRegion !== 'all') {
-            countries = [...new Set(
-                this.allTheatres
-                    .filter(t => t.Region === selectedRegion)
-                    .map(t => t.Country)
-                    .filter(Boolean)
-            )].sort();
-        } else {
-            // It's "" or "all", populate ALL countries across all regions
-            countries = [...new Set(this.allTheatres.map(t => t.Country).filter(Boolean))].sort();
-        }
-        
-        this.populateSelect('countrySelect', countries, 'All Countries/Areas');
-        
-        // Clear dependent filters
-        const adminSelect = document.getElementById('adminDivSelect');
-        const citySelect = document.getElementById('citySelect');
-        if (adminSelect) {
-            const firstOption = adminSelect.querySelector('option');
-            adminSelect.innerHTML = '';
-            if (firstOption) adminSelect.appendChild(firstOption);
-        }
-        if (citySelect) {
-            const firstOption = citySelect.querySelector('option');
-            citySelect.innerHTML = '';
-            if (firstOption) citySelect.appendChild(firstOption);
-        }
-    }
-
-    updateAdminDivisionFilter() {
-        const selectedRegion = document.getElementById('regionSelect')?.value;
-        const selectedCountry = document.getElementById('countrySelect')?.value;
-        
-        let filteredTheatres = this.allTheatres;
-        
-        if (selectedRegion && selectedRegion !== 'all') {
-            filteredTheatres = filteredTheatres.filter(t => t.Region === selectedRegion);
-        }
-        if (selectedCountry) {
-            filteredTheatres = filteredTheatres.filter(t => t.Country === selectedCountry);
-        }
-        
-        const adminDivs = [...new Set(
-            filteredTheatres.map(t => t['Administrative Division']).filter(Boolean)
-        )].sort();
-        
-        this.populateSelect('adminDivSelect', adminDivs, 'All Provinces/States');
-        
-        // Clear city filter
-        const citySelect = document.getElementById('citySelect');
-        if (citySelect) {
-            const firstOption = citySelect.querySelector('option');
-            citySelect.innerHTML = '';
-            if (firstOption) citySelect.appendChild(firstOption);
-        }
-    }
-
-    updateCityFilter() {
-        const selectedRegion = document.getElementById('regionSelect')?.value;
-        const selectedCountry = document.getElementById('countrySelect')?.value;
-        const selectedAdminDiv = document.getElementById('adminDivSelect')?.value;
-        
-        let filteredTheatres = this.allTheatres;
-        
-        if (selectedRegion && selectedRegion !== 'all') {
-            filteredTheatres = filteredTheatres.filter(t => t.Region === selectedRegion);
-        }
-        if (selectedCountry) {
-            filteredTheatres = filteredTheatres.filter(t => t.Country === selectedCountry);
-        }
-        if (selectedAdminDiv) {
-            filteredTheatres = filteredTheatres.filter(t => t['Administrative Division'] === selectedAdminDiv);
-        }
-        
-        const cities = [...new Set(
-            filteredTheatres.map(t => t.City).filter(Boolean)
-        )].sort();
-        
-        this.populateSelect('citySelect', cities, 'All Cities');
-    }
-
-    // Apply all active filters
-    applyFilters() {
-        let filtered = [...this.allTheatres];
-        
-        // Region filter (for global view)
-        const selectedRegion = document.getElementById('regionSelect')?.value;
-        if (selectedRegion && selectedRegion !== 'all' && selectedRegion !== '') {
-            filtered = filtered.filter(t => t.Region === selectedRegion);
-        }
-        
-        // Country filter
-        const selectedCountry = document.getElementById('countrySelect')?.value;
-        if (selectedCountry) {
-            filtered = filtered.filter(t => t.Country === selectedCountry);
-        }
-        
-        // Admin division filter
-        const selectedAdminDiv = document.getElementById('adminDivSelect')?.value;
-        if (selectedAdminDiv) {
-            filtered = filtered.filter(t => t['Administrative Division'] === selectedAdminDiv);
-        }
-        
-        // City filter
-        const selectedCity = document.getElementById('citySelect')?.value;
-        if (selectedCity) {
-            filtered = filtered.filter(t => t.City === selectedCity);
-        }
-        
-        // Projector filter
-        const selectedProjector = document.getElementById('projectorFilter')?.value;
-        if (selectedProjector) {
-            filtered = filtered.filter(t => t['Digital Projector'] === selectedProjector);
-        }
-        
-        // Search filter
-        const searchTerm = document.getElementById('searchInput')?.value.toLowerCase();
-        if (searchTerm) {
-            filtered = filtered.filter(t => 
-                Object.values(t).some(value => 
-                    value && value.toString().toLowerCase().includes(searchTerm)
-                )
-            );
-        }
-        
-        // Screen size filter
-        const selectedScreenSize = document.getElementById('screenSizeFilter')?.value;
-        if (selectedScreenSize) {
-            filtered = filtered.filter(t => this.matchesScreenSize(t, selectedScreenSize));
-        }
-        
-        // Aspect ratio filter
-        const selectedAspectRatio = document.getElementById('aspectRatioFilter')?.value;
-        if (selectedAspectRatio) {
-            filtered = filtered.filter(t => this.matchesAspectRatio(t, selectedAspectRatio));
-        }
-        
-        // Film capability filter
-        const selectedFilmCapability = document.getElementById('filmCapabilityFilter')?.value;
-        if (selectedFilmCapability) {
-            filtered = filtered.filter(t => this.matchesFilmCapability(t, selectedFilmCapability));
-        }
-        
-        this.filteredTheatres = filtered;
-        this.updateUrl();
-        this.renderTable();
-        this.updateStats();
-    }
-
-    // Update URL to reflect current filters
-    updateUrl() {
-        const params = new URLSearchParams();
-        
-        const region = document.getElementById('regionSelect')?.value;
-        if (region && region !== 'all') params.set('region', region.toLowerCase());
-        
-        const country = document.getElementById('countrySelect')?.value;
-        if (country) params.set('country', country.toLowerCase());
-        
-        const state = document.getElementById('adminDivSelect')?.value;
-        if (state) params.set('state', state.toLowerCase());
-        
-        const city = document.getElementById('citySelect')?.value;
-        if (city) params.set('city', city.toLowerCase());
-        
-        const projector = document.getElementById('projectorFilter')?.value;
-        if (projector) params.set('projector', projector);
-        
-        const aspect = document.getElementById('aspectRatioFilter')?.value;
-        if (aspect) params.set('aspect', aspect);
-        
-        const film = document.getElementById('filmCapabilityFilter')?.value;
-        if (film) params.set('film', film);
-
-        const newUrl = window.location.pathname + (params.toString() ? '?' + params.toString() : '');
-        window.history.replaceState({}, '', newUrl);
-    }
-
-    // Enhanced filter helper methods
-    matchesScreenSize(theatre, sizeFilter) {
-        const height = parseFloat(theatre.Height);
-        if (isNaN(height) || height === 0) return false;
-        
-        switch (sizeFilter) {
-            case 'large': return height >= 16;
-            case 'standard': return height >= 15 && height < 16;
-            case 'small': return height < 15;
-            default: return true;
-        }
-    }
-    
-    matchesAspectRatio(theatre, ratioFilter) {
-        const aspectRatio = theatre['Screen Aspect Ratio (AR)'];
-        if (!aspectRatio) return false;
-        
-        switch (ratioFilter) {
-            case 'true-imax': return aspectRatio.includes('1.43:1');
-            case 'imax-digital': return aspectRatio.includes('1.90:1');
-            case 'dome': return aspectRatio.toLowerCase().includes('dome');
-            default: return true;
-        }
-    }
-    
-    matchesFilmCapability(theatre, capabilityFilter) {
-        const filmProjector = theatre['Film Projector'];
-        if (!filmProjector) return false;
-        
-        switch (capabilityFilter) {
-            case 'film-capable': return filmProjector !== 'No' && filmProjector !== 'N/A';
-            case 'digital-only': return filmProjector === 'No' || filmProjector === 'N/A';
-            default: return true;
-        }
-    }
-
-    // Render the table
-    renderTable() {
-        const tableBody = document.getElementById('theatreTableBody');
-        if (!tableBody) return;
-
-        this.updateSortHeaders();
-        
-        if (this.filteredTheatres.length === 0) {
-            tableBody.innerHTML = '<tr><td colspan="12" style="text-align: center; padding: 2rem;">No theatres found matching current filters</td></tr>';
-            this.hideTable();
-            return;
-        }
-        
-        const displayTheatres = this.getDisplayTheatres();
-
-        const rows = displayTheatres.map(theatre => {
-            const height = this.convertDimension(theatre.Height);
-            const width = this.convertDimension(theatre.Width);
-            
-            return `
-                <tr>
-                    ${this.showRegionColumn ? `<td>${theatre.Region}</td>` : '<td>-</td>'}
-                    <td>${theatre.Country || ''}</td>
-                    <td>${theatre['Administrative Division'] || ''}</td>
-                    <td>${theatre.City || ''}</td>
-                    <td>${theatre['Location Name'] || ''}</td>
-                    <td>${theatre['Screen Aspect Ratio (AR)'] || ''}</td>
-                    <td>${theatre['Digital Projector'] || ''}</td>
-                    <td>${theatre['Maximum AR for digital projection'] || ''}</td>
-                    <td>${theatre['Film Projector'] || ''}</td>
-                    <td>${height || ''}</td>
-                    <td>${width || ''}</td>
-                    <td>${theatre['Commercial films shown?'] || ''}</td>
-                </tr>
-            `;
-        }).join('');
-        
-        tableBody.innerHTML = rows;
-        this.showTable();
-        requestAnimationFrame(() => this.updateTableScrollArrow());
-    }
-
-    getDisplayTheatres() {
-        if (!this.sortState.field || !this.sortState.direction) {
-            return [...this.filteredTheatres];
+            return true;
         }
 
-        const { field, direction } = this.sortState;
-        const multiplier = direction === 'ascending' ? 1 : -1;
+        get searchTerms() {
+            return normalize(this.state.q).split(/\s+/).filter(Boolean);
+        }
 
-        return this.filteredTheatres
-            .map((theatre, index) => ({ theatre, index }))
-            .sort((a, b) => {
-                const comparison = this.compareValues(
-                    a.theatre[field],
-                    b.theatre[field],
-                    this.sortConfigByField[field]?.type || 'text'
-                );
+        countBy(field, skip) {
+            const counts = new Map();
+            for (const theatre of this.theatres) {
+                if (!this.matches(theatre, skip)) continue;
+                const value = typeof field === 'function' ? field(theatre) : theatre[field];
+                counts.set(value, (counts.get(value) || 0) + 1);
+            }
+            return counts;
+        }
 
-                if (comparison !== 0) {
-                    return comparison * multiplier;
+        filtered() {
+            const rows = this.theatres.filter(theatre => this.matches(theatre));
+            const column = COLUMNS.find(c => c.id === this.state.sort);
+            if (!column) return rows;
+            const field = this.fieldOf(column);
+            const dir = this.state.dir;
+            const blank = value => value === '' || value === 'N/A';
+            return rows
+                .map((theatre, index) => ({ theatre, index }))
+                .sort((a, b) => {
+                    const va = a.theatre[field];
+                    const vb = b.theatre[field];
+                    // Unknown values always go last, whichever way we sort.
+                    if (blank(va) !== blank(vb)) return blank(va) ? 1 : -1;
+                    let result;
+                    if (column.numeric) {
+                        result = (parseFloat(va) || 0) - (parseFloat(vb) || 0);
+                    } else {
+                        result = va.localeCompare(vb, undefined, { sensitivity: 'base', numeric: true });
+                    }
+                    return result * dir || a.index - b.index;
+                })
+                .map(item => item.theatre);
+        }
+
+        fieldOf(column) {
+            return typeof column.field === 'function' ? column.field(this.state.units) : column.field;
+        }
+
+        labelOf(column) {
+            if (column.label) return column.label(this.state.units);
+            return column.field;
+        }
+
+        isFiltered() {
+            const s = this.state;
+            return Boolean(s.q || s.region || s.country || s.state || s.city ||
+                FACETS.some(f => s.facets[f.id].size));
+        }
+
+        // ---- Controls ---------------------------------------------------
+
+        buildFacets() {
+            // Values in order of how common they are across the whole sheet.
+            FACETS.forEach(facet => {
+                const counts = new Map();
+                this.theatres.forEach(t => counts.set(t[facet.column], (counts.get(t[facet.column]) || 0) + 1));
+                this.facetValues[facet.id] = [...counts.entries()]
+                    .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+                    .map(([value]) => value);
+            });
+
+            const presets = this.el('presets');
+            presets.innerHTML = PRESETS.map(p =>
+                `<button type="button" class="chip chip-preset" data-preset="${p.id}" aria-pressed="false">` +
+                `${escapeHtml(p.label)} <span class="chip-count"></span></button>`).join('');
+
+            FACETS.forEach(facet => {
+                const group = this.el(`facet-${facet.id}`);
+                group.innerHTML = this.facetValues[facet.id].map(value =>
+                    `<button type="button" class="chip" data-facet="${facet.id}" data-value="${escapeHtml(value)}" aria-pressed="false">` +
+                    `${escapeHtml(value || EMPTY_LABEL)} <span class="chip-count"></span></button>`).join('');
+            });
+        }
+
+        presetValues(preset) {
+            return this.facetValues[preset.facet].filter(preset.test);
+        }
+
+        presetActive(preset) {
+            const selected = this.state.facets[preset.facet];
+            const values = this.presetValues(preset);
+            return selected.size === values.length && values.every(v => selected.has(v));
+        }
+
+        bindEvents() {
+            const s = this.state;
+
+            this.el('searchInput').addEventListener('input', event => {
+                s.q = event.target.value;
+                this.changed();
+            });
+
+            this.el('regionSelect').addEventListener('change', event => {
+                s.region = event.target.value;
+                if (s.country && s.region && this.regionOf[s.country] !== s.region) {
+                    s.country = s.state = s.city = '';
                 }
+                this.changed();
+            });
+            this.el('countrySelect').addEventListener('change', event => {
+                s.country = event.target.value;
+                s.state = s.city = '';
+                if (s.country && s.region && this.regionOf[s.country] !== s.region) s.region = '';
+                this.changed();
+            });
+            this.el('stateSelect').addEventListener('change', event => {
+                s.state = event.target.value;
+                s.city = '';
+                this.changed();
+            });
+            this.el('citySelect').addEventListener('change', event => {
+                s.city = event.target.value;
+                this.changed();
+            });
 
-                return a.index - b.index;
-            })
-            .map(item => item.theatre);
-    }
-
-    compareValues(valueA, valueB, type) {
-        const normalizedA = this.normalizeSortValue(valueA, type);
-        const normalizedB = this.normalizeSortValue(valueB, type);
-
-        if (normalizedA === null && normalizedB === null) {
-            return 0;
-        }
-
-        if (normalizedA === null) {
-            return 1;
-        }
-
-        if (normalizedB === null) {
-            return -1;
-        }
-
-        if (typeof normalizedA === 'number' && typeof normalizedB === 'number') {
-            return normalizedA - normalizedB;
-        }
-
-        return String(normalizedA).localeCompare(String(normalizedB), undefined, {
-            numeric: true,
-            sensitivity: 'base'
-        });
-    }
-
-    normalizeSortValue(value, type) {
-        if (value === null || value === undefined) {
-            return null;
-        }
-
-        const text = value.toString().trim();
-        if (!text) {
-            return null;
-        }
-
-        switch (type) {
-            case 'dimension': {
-                const match = text.match(/-?\d+(?:\.\d+)?/);
-                return match ? parseFloat(match[0]) : null;
-            }
-            case 'aspect-ratio': {
-                const match = text.match(/-?\d+(?:\.\d+)?(?=:1)/);
-                return match ? parseFloat(match[0]) : text.toLowerCase();
-            }
-            default:
-                return text.toLowerCase();
-        }
-    }
-
-    // Convert dimensions based on current unit
-    convertDimension(dimension) {
-        if (!dimension || !dimension.toString().includes('m')) return dimension;
-        
-        const value = parseFloat(dimension);
-        if (isNaN(value)) return dimension;
-        
-        if (this.currentUnit === 'imperial') {
-            const feet = (value * 3.28084).toFixed(1);
-            return `${feet} ft`;
-        }
-        return dimension;
-    }
-
-    // Toggle units
-    toggleUnits(unit) {
-        this.currentUnit = unit;
-        
-        // Update UI
-        document.querySelectorAll('.unit-option').forEach(option => {
-            option.classList.remove('active');
-        });
-        document.querySelector(`[data-unit="${unit}"]`).classList.add('active');
-        
-        this.renderTable();
-    }
-
-    // Reset all filters
-    resetFilters() {
-        document.getElementById('regionSelect').value = '';
-        document.getElementById('countrySelect').value = '';
-        document.getElementById('adminDivSelect').value = '';
-        document.getElementById('citySelect').value = '';
-        document.getElementById('projectorFilter').value = '';
-        document.getElementById('searchInput').value = '';
-        
-        // Reset new enhanced filters
-        const screenSizeFilter = document.getElementById('screenSizeFilter');
-        if (screenSizeFilter) screenSizeFilter.value = '';
-        
-        const aspectRatioFilter = document.getElementById('aspectRatioFilter');
-        if (aspectRatioFilter) aspectRatioFilter.value = '';
-        
-        const filmCapabilityFilter = document.getElementById('filmCapabilityFilter');
-        if (filmCapabilityFilter) filmCapabilityFilter.value = '';
-        
-        if (this.region) {
-            this.populateRegionalFilters();
-            this.filteredTheatres = [...this.allTheatres];
-        } else {
-            this.populateGlobalFilters();
-            this.filteredTheatres = [...this.allTheatres];
-        }
-        
-        this.renderTable();
-        this.updateStats();
-    }
-
-    // Update statistics
-    updateStats() {
-        const totalElement = document.getElementById('totalTheatres');
-        const regionsElement = document.getElementById('totalRegions');
-        const citiesElement = document.getElementById('totalCities');
-        const projectorTypesElement = document.getElementById('projectorTypes');
-        
-        if (totalElement) totalElement.textContent = this.filteredTheatres.length;
-        
-        if (regionsElement) {
-            const countries = new Set(this.filteredTheatres.map(t => t.Country).filter(Boolean));
-            regionsElement.textContent = countries.size;
-        }
-        
-        if (citiesElement) {
-            const cities = new Set(this.filteredTheatres.map(t => t.City).filter(Boolean));
-            citiesElement.textContent = cities.size;
-        }
-        
-        if (projectorTypesElement) {
-            const projectorTypes = new Set(
-                this.filteredTheatres
-                    .map(t => t['Digital Projector'])
-                    .filter(p => p && p.toUpperCase() !== 'NONE' && p.toUpperCase() !== 'NO' && p.toUpperCase() !== 'N/A')
-            );
-            projectorTypesElement.textContent = projectorTypes.size;
-        }
-        
-        // Show stats container
-        const statsContainer = document.getElementById('statsContainer');
-        if (statsContainer) {
-            statsContainer.style.display = this.filteredTheatres.length > 0 ? 'block' : 'none';
-        }
-    }
-
-    // Export data
-    exportData() {
-        if (this.filteredTheatres.length === 0) {
-            this.showError('No data to export. Please apply filters first.');
-            return;
-        }
-        
-        const csv = Papa.unparse(this.getDisplayTheatres());
-        const blob = new Blob([csv], { type: 'text/csv' });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = `imax-theatres-${this.region || 'global'}-${new Date().toISOString().split('T')[0]}.csv`;
-        a.click();
-        URL.revokeObjectURL(url);
-    }
-
-    // Handle URL parameters
-    handleUrlParameters() {
-        const urlParams = new URLSearchParams(window.location.search);
-        const region = urlParams.get('region');
-        const country = urlParams.get('country');
-        const state = urlParams.get('state') || urlParams.get('province');
-        const city = urlParams.get('city');
-        const projector = urlParams.get('projector');
-        const aspect = urlParams.get('aspect');
-        const film = urlParams.get('film');
-        
-        let shouldApplyFilters = false;
-
-        if (region) {
-            const regionSelect = document.getElementById('regionSelect');
-            if (regionSelect) {
-                const regionValue = Array.from(regionSelect.options)
-                    .find(option => option.value.toLowerCase() === region.toLowerCase())?.value;
-                if (regionValue || region.toLowerCase() === 'americas' || region.toLowerCase() === 'europe' || region.toLowerCase() === 'asia' || region.toLowerCase() === 'africa' || region.toLowerCase() === 'oceania') {
-                    // Normalize region text, e.g. "europe" -> "Europe"
-                    regionSelect.value = regionValue || (region.charAt(0).toUpperCase() + region.slice(1));
-                    this.updateCountryFilter();
-                    shouldApplyFilters = true;
+            this.el('filters').addEventListener('click', event => {
+                const chip = event.target.closest('button.chip');
+                if (!chip) return;
+                if (chip.dataset.preset) {
+                    const preset = PRESETS.find(p => p.id === chip.dataset.preset);
+                    const active = this.presetActive(preset);
+                    s.facets[preset.facet] = new Set(active ? [] : this.presetValues(preset));
+                } else {
+                    const selected = s.facets[chip.dataset.facet];
+                    const value = chip.dataset.value;
+                    if (selected.has(value)) selected.delete(value); else selected.add(value);
                 }
-            }
-        }
-        
-        if (country) {
-            // Match ignoring case, spaces and punctuation, so old file-name
-            // style links ("southkorea", "curacao") find "South Korea", "Curaçao".
-            const normalize = value => value.normalize('NFD').replace(/[^a-z0-9]/gi, '').toLowerCase();
-            const countrySelect = document.getElementById('countrySelect');
-            const countryName = countrySelect && Array.from(countrySelect.options)
-                .find(option => option.value && normalize(option.value) === normalize(country))?.value;
-            if (countrySelect && countryName) {
-                countrySelect.value = countryName;
-                this.updateAdminDivisionFilter();
-                shouldApplyFilters = true;
-            }
-        }
-        
-        if (state) {
-            const adminSelect = document.getElementById('adminDivSelect');
-            if (adminSelect) {
-                const stateValue = Array.from(adminSelect.options)
-                    .find(option => 
-                        option.value.toLowerCase() === state.toLowerCase() ||
-                        option.value.toLowerCase().includes(state.toLowerCase())
-                    )?.value;
-                if (stateValue) {
-                    adminSelect.value = stateValue;
-                    this.updateCityFilter();
-                    shouldApplyFilters = true;
+                this.changed();
+            });
+
+            this.el('unitToggle').addEventListener('click', event => {
+                const button = event.target.closest('button[data-unit]');
+                if (!button || button.dataset.unit === s.units) return;
+                s.units = button.dataset.unit;
+                this.render();
+                this.writeUrl();
+            });
+
+            this.el('sortSelect').addEventListener('change', event => {
+                const [sort, dir] = event.target.value.split(':');
+                s.sort = sort;
+                s.dir = dir === 'desc' ? -1 : 1;
+                this.changed(false);
+            });
+
+            this.el('theatreTable').querySelector('thead').addEventListener('click', event => {
+                const button = event.target.closest('button[data-sort]');
+                if (!button) return;
+                const id = button.dataset.sort;
+                // Sizes sort biggest first on the first click, text A-Z.
+                // A third click goes back to the default order.
+                const firstDir = COLUMNS.find(c => c.id === id).numeric ? -1 : 1;
+                if (s.sort !== id) {
+                    s.sort = id;
+                    s.dir = firstDir;
+                } else if (s.dir === firstDir) {
+                    s.dir = -s.dir;
+                } else {
+                    s.sort = '';
+                    s.dir = 1;
                 }
-            }
+                this.changed(false);
+            });
+
+            // Reset and back/forward refill the same state object, so the
+            // handlers above can keep using `s`.
+            this.el('resetBtn').addEventListener('click', () => {
+                Object.assign(s, this.defaultState(), { units: s.units });
+                this.changed();
+            });
+
+            this.el('exportBtn').addEventListener('click', () => this.exportCsv());
+
+            this.el('showMoreBtn').addEventListener('click', () => {
+                this.state.limit += PAGE_SIZE;
+                this.render();
+            });
+            this.el('showAllBtn').addEventListener('click', () => {
+                this.state.limit = Infinity;
+                this.render();
+            });
+
+            window.addEventListener('popstate', () => {
+                Object.assign(s, this.defaultState());
+                this.readUrl();
+                this.render();
+            });
         }
-        
-        if (city) {
-            const citySelect = document.getElementById('citySelect');
-            if (citySelect) {
-                // The city list is only filled when a province was restored;
-                // fill it for the selected region/country otherwise.
-                if (citySelect.options.length <= 1) this.updateCityFilter();
-                const cityValue = Array.from(citySelect.options)
-                    .find(option => 
-                        option.value.toLowerCase() === city.toLowerCase() ||
-                        option.value.toLowerCase().includes(city.toLowerCase())
-                    )?.value;
-                if (cityValue) {
-                    citySelect.value = cityValue;
-                    shouldApplyFilters = true;
+
+        changed(resetLimit = true) {
+            if (resetLimit) this.state.limit = PAGE_SIZE;
+            this.render();
+            this.writeUrl();
+        }
+
+        fillSelect(id, counts, selected, allLabel, labelFor = value => value) {
+            const select = this.el(id);
+            const values = [...counts.keys()].filter(Boolean);
+            if (selected && !counts.has(selected)) values.push(selected);
+            values.sort((a, b) => labelFor(a).localeCompare(labelFor(b)));
+            select.innerHTML = `<option value="">${escapeHtml(allLabel)}</option>` + values.map(value =>
+                `<option value="${escapeHtml(value)}">${escapeHtml(labelFor(value))} (${counts.get(value) || 0})</option>`
+            ).join('');
+            select.value = selected;
+            select.disabled = values.length === 0;
+        }
+
+        renderControls() {
+            const s = this.state;
+            const search = this.el('searchInput');
+            if (search.value !== s.q) search.value = s.q;
+
+            this.fillSelect('regionSelect',
+                this.countBy(t => this.regionOf[t.Country] || '', 'region country state city'),
+                s.region, 'All regions', value => REGIONS[value] || value);
+            this.fillSelect('countrySelect', this.countBy('Country', 'country state city'),
+                s.country, 'All countries');
+            this.fillSelect('stateSelect', this.countBy('State/Province/Region', 'state city'),
+                s.state, 'All states / provinces');
+            this.fillSelect('citySelect', this.countBy('City', 'city'), s.city, 'All cities');
+
+            FACETS.forEach(facet => {
+                const counts = this.countBy(facet.column, facet.id);
+                this.el(`facet-${facet.id}`).querySelectorAll('button.chip').forEach(chip => {
+                    const value = chip.dataset.value;
+                    const pressed = s.facets[facet.id].has(value);
+                    const count = counts.get(value) || 0;
+                    chip.setAttribute('aria-pressed', String(pressed));
+                    chip.querySelector('.chip-count').textContent = count.toLocaleString();
+                    chip.disabled = count === 0 && !pressed;
+                });
+            });
+
+            PRESETS.forEach(preset => {
+                const chip = this.el('presets').querySelector(`[data-preset="${preset.id}"]`);
+                const column = FACETS.find(f => f.id === preset.facet).column;
+                const counts = this.countBy(column, preset.facet);
+                const count = this.presetValues(preset).reduce((sum, v) => sum + (counts.get(v) || 0), 0);
+                chip.setAttribute('aria-pressed', String(this.presetActive(preset)));
+                chip.querySelector('.chip-count').textContent = count.toLocaleString();
+            });
+
+            this.el('unitToggle').querySelectorAll('button[data-unit]').forEach(button => {
+                const active = button.dataset.unit === s.units;
+                button.classList.toggle('active', active);
+                button.setAttribute('aria-pressed', String(active));
+            });
+
+            const ticked = FACETS.reduce((sum, f) => sum + s.facets[f.id].size, 0);
+            this.el('facetPanelCount').textContent = ticked ? `${ticked} selected` : '';
+
+            this.el('resetBtn').disabled = !this.isFiltered() && !s.sort;
+        }
+
+        // ---- Results ----------------------------------------------------
+
+        render() {
+            this.renderControls();
+            const rows = this.filtered();
+            this.currentRows = rows;
+            this.renderHead();
+            this.renderSortSelect();
+
+            const shown = rows.slice(0, this.state.limit);
+            this.el('theatreTableBody').innerHTML = shown.map(t => this.renderRow(t)).join('');
+
+            const total = this.theatres.length;
+            const summary = this.el('resultSummary');
+            if (!rows.length) {
+                summary.textContent = `No theatres match these filters (${total.toLocaleString()} in total).`;
+            } else if (rows.length === total) {
+                summary.textContent = `${total.toLocaleString()} theatres` +
+                    (shown.length < rows.length ? `, showing the first ${shown.length.toLocaleString()}` : '');
+            } else {
+                summary.textContent = `${rows.length.toLocaleString()} of ${total.toLocaleString()} theatres match` +
+                    (shown.length < rows.length ? `, showing the first ${shown.length.toLocaleString()}` : '');
+            }
+
+            const remaining = rows.length - shown.length;
+            this.el('moreRow').hidden = remaining <= 0;
+            this.el('showMoreBtn').textContent = `Show ${Math.min(PAGE_SIZE, remaining).toLocaleString()} more`;
+            this.el('showAllBtn').textContent = `Show all ${rows.length.toLocaleString()}`;
+            this.el('noResults').hidden = rows.length > 0;
+            this.el('tableContainer').hidden = rows.length === 0;
+            this.el('exportBtn').disabled = rows.length === 0;
+        }
+
+        renderHead() {
+            const s = this.state;
+            this.el('theatreTable').querySelector('thead').innerHTML = '<tr>' + COLUMNS.map(column => {
+                const sorted = s.sort === column.id;
+                const aria = sorted ? (s.dir === 1 ? 'ascending' : 'descending') : 'none';
+                return `<th scope="col" class="${column.className || ''}" aria-sort="${aria}">` +
+                    `<button type="button" class="sort-button" data-sort="${column.id}">` +
+                    `${escapeHtml(this.labelOf(column))}<span class="sort-indicator" aria-hidden="true"></span>` +
+                    '</button></th>';
+            }).join('') + '</tr>';
+        }
+
+        renderSortSelect() {
+            const s = this.state;
+            const select = this.el('sortSelect');
+            const options = [['', 'Country, city, name']];
+            COLUMNS.forEach(column => {
+                const label = this.labelOf(column);
+                if (column.numeric) {
+                    options.push([`${column.id}:desc`, `${label}, largest first`]);
+                    options.push([`${column.id}:asc`, `${label}, smallest first`]);
+                } else if (column.id !== 'website') {
+                    options.push([`${column.id}:asc`, `${label}, A–Z`]);
+                    options.push([`${column.id}:desc`, `${label}, Z–A`]);
                 }
+            });
+            select.innerHTML = options.map(([value, label]) =>
+                `<option value="${value}">${escapeHtml(label)}</option>`).join('');
+            select.value = s.sort ? `${s.sort}:${s.dir === 1 ? 'asc' : 'desc'}` : '';
+        }
+
+        renderRow(theatre) {
+            return '<tr>' + COLUMNS.map(column => {
+                const label = escapeHtml(this.labelOf(column));
+                const value = theatre[this.fieldOf(column)] || '';
+                const classes = [column.className, column.numeric ? 'num' : '', value ? '' : 'is-empty']
+                    .filter(Boolean).join(' ');
+                let html;
+                if (!value) {
+                    html = '<span class="unknown" aria-label="Unknown">—</span>';
+                } else if (column.id === 'website' && /^https?:\/\//i.test(value)) {
+                    let host = value;
+                    try { host = new URL(value).hostname.replace(/^www\./, ''); } catch (e) { /* keep text */ }
+                    html = `<a href="${escapeHtml(value)}" target="_blank" rel="noopener">${escapeHtml(host)}</a>`;
+                } else {
+                    html = escapeHtml(value);
+                }
+                const tag = column.id === 'name' ? 'th scope="row"' : 'td';
+                return `<${tag} class="${classes}" data-label="${label}">${html}</${tag.split(' ')[0]}>`;
+            }).join('') + '</tr>';
+        }
+
+        exportCsv() {
+            const csv = toCsv(this.header, this.currentRows || []);
+            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
+            const link = document.createElement('a');
+            link.href = URL.createObjectURL(blob);
+            link.download = `imax-theatres-${new Date().toISOString().slice(0, 10)}.csv`;
+            document.body.appendChild(link);
+            link.click();
+            link.remove();
+            setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+        }
+
+        // ---- Address ----------------------------------------------------
+
+        writeUrl() {
+            const s = this.state;
+            const params = new URLSearchParams();
+            if (s.q) params.set('q', s.q);
+            if (s.region) params.set('region', s.region);
+            if (s.country) params.set('country', s.country);
+            if (s.state) params.set('state', s.state);
+            if (s.city) params.set('city', s.city);
+            FACETS.forEach(facet => {
+                const preset = PRESETS.find(p => p.facet === facet.id && this.presetActive(p));
+                if (preset) {
+                    params.append('preset', preset.id);
+                } else {
+                    s.facets[facet.id].forEach(value => params.append(facet.id, value));
+                }
+            });
+            if (s.units !== 'm') params.set('units', s.units);
+            if (s.sort) {
+                params.set('sort', s.sort);
+                params.set('dir', s.dir === 1 ? 'asc' : 'desc');
             }
+            const query = params.toString();
+            window.history.replaceState(null, '', window.location.pathname + (query ? `?${query}` : ''));
         }
 
-        if (projector) {
-            const projectorSelect = document.getElementById('projectorFilter');
-            if (projectorSelect) { projectorSelect.value = projector; shouldApplyFilters = true; }
-        }
+        // Accepts the current format and the old site's links
+        // (?region=asia&country=japan, #japan, ?film=yes, ?aspect=1.43:1, ...).
+        readUrl() {
+            const s = this.state;
+            const params = new URLSearchParams(window.location.search);
+            const pick = (values, wanted) => {
+                if (!wanted) return '';
+                const key = slug(wanted);
+                return values.find(v => slug(v) === key) || '';
+            };
+            const unique = field => [...new Set(this.theatres.map(t => t[field]).filter(Boolean))];
 
-        if (aspect) {
-            const aspectSelect = document.getElementById('aspectRatioFilter');
-            if (aspectSelect) { aspectSelect.value = aspect; shouldApplyFilters = true; }
-        }
+            s.q = params.get('q') || '';
 
-        if (film) {
-            const filmSelect = document.getElementById('filmCapabilityFilter');
-            if (filmSelect) { filmSelect.value = film; shouldApplyFilters = true; }
-        }
-        
-        if (shouldApplyFilters) {
-            this.applyFilters();
+            const region = slug(params.get('region'));
+            if (REGIONS[region]) s.region = region;
+
+            const hash = decodeURIComponent(window.location.hash.slice(1));
+            const countryParam = params.get('country') || hash;
+            const countryKey = slug(countryParam);
+            s.country = pick(unique('Country'), countryParam) || COUNTRY_ALIASES[countryKey] || '';
+
+            const inScope = t => (!s.country || t.Country === s.country) &&
+                (!s.region || this.regionOf[t.Country] === s.region);
+            const stateParam = params.get('state') || params.get('province');
+            s.state = pick([...new Set(this.theatres.filter(inScope)
+                .map(t => t['State/Province/Region']).filter(Boolean))], stateParam);
+            const cityParam = params.get('city');
+            s.city = pick([...new Set(this.theatres
+                .filter(t => inScope(t) && (!s.state || t['State/Province/Region'] === s.state))
+                .map(t => t.City).filter(Boolean))], cityParam);
+
+            FACETS.forEach(facet => {
+                params.getAll(facet.id).forEach(wanted => {
+                    const value = this.facetValues[facet.id].find(v => slug(v) === slug(wanted));
+                    if (value !== undefined) s.facets[facet.id].add(value);
+                });
+            });
+
+            const presets = params.getAll('preset');
+            // Old links: ?film=yes / ?film=no, ?aspect=..., ?projector=IMAX GT Laser
+            const film = slug(params.get('film'));
+            if (film === 'yes') presets.push('film70');
+            if (film === 'no') s.facets.film.add('N/A');
+            const aspect = params.get('aspect') || '';
+            if (aspect.includes('1.43')) presets.push('laser143');
+            else if (aspect.includes('1.90')) this.facetValues.type.filter(v => v.includes('1.90')).forEach(v => s.facets.type.add(v));
+            else if (/dome/i.test(aspect)) this.facetValues.type.filter(v => /dome/i.test(v)).forEach(v => s.facets.type.add(v));
+            params.getAll('projector').forEach(wanted => {
+                (LEGACY_PROJECTORS[slug(wanted)] || []).forEach(v => {
+                    if (this.facetValues.projector.includes(v)) s.facets.projector.add(v);
+                });
+            });
+            presets.forEach(id => {
+                const preset = PRESETS.find(p => p.id === id);
+                if (preset) this.presetValues(preset).forEach(v => s.facets[preset.facet].add(v));
+            });
+
+            if (params.get('units') === 'ft') s.units = 'ft';
+            const sort = COLUMNS.find(c => c.id === params.get('sort'));
+            if (sort) {
+                s.sort = sort.id;
+                s.dir = params.get('dir') === 'desc' ? -1 : 1;
+            }
+
+            this.writeUrl();
         }
     }
 
-    // UI helper methods
-    showLoading() {
-        const loadingDiv = document.getElementById('loadingDiv');
-        if (loadingDiv) loadingDiv.style.display = 'block';
-    }
-
-    hideLoading() {
-        const loadingDiv = document.getElementById('loadingDiv');
-        if (loadingDiv) loadingDiv.style.display = 'none';
-    }
-
-    showTable() {
-        const tableContainer = document.getElementById('tableContainer');
-        const tableText = document.getElementById('tableText');
-        if (tableContainer) tableContainer.style.display = 'block';
-        if (tableText) tableText.style.display = 'block';
-    }
-
-    hideTable() {
-        const tableContainer = document.getElementById('tableContainer');
-        const tableText = document.getElementById('tableText');
-        if (tableContainer) {
-            tableContainer.style.display = 'none';
-        }
-        document.getElementById('tableScrollArrow')?.classList.remove('is-visible');
-        if (tableText) tableText.style.display = 'none';
-    }
-
-    showError(message) {
-        const errorDiv = document.getElementById('errorDiv');
-        if (errorDiv) {
-            errorDiv.textContent = message;
-            errorDiv.style.display = 'block';
-        }
-    }
-}
-
-// Global CSV files configuration
-window.CSV_FILES = [
-    // Americas
-    { filename: 'americas/aruba.csv', region: 'Americas', country: 'Aruba', adminDivisionColumn: 'Region' },
-    { filename: 'americas/bahamas.csv', region: 'Americas', country: 'Bahamas', adminDivisionColumn: 'Region' },
-    { filename: 'americas/brazil.csv', region: 'Americas', country: 'Brazil', adminDivisionColumn: 'State' },
-    { filename: 'americas/canada.csv', region: 'Americas', country: 'Canada', adminDivisionColumn: 'Province' },
-    { filename: 'americas/colombia.csv', region: 'Americas', country: 'Colombia', adminDivisionColumn: 'Region' },
-    { filename: 'americas/curacao.csv', region: 'Americas', country: 'Curaçao', adminDivisionColumn: 'Region' },
-    { filename: 'americas/ecuador.csv', region: 'Americas', country: 'Ecuador', adminDivisionColumn: 'Region' },
-    { filename: 'americas/mexico.csv', region: 'Americas', country: 'Mexico', adminDivisionColumn: 'State' },
-    { filename: 'americas/peru.csv', region: 'Americas', country: 'Peru', adminDivisionColumn: 'Region' },
-    { filename: 'americas/unitedstates.csv', region: 'Americas', country: 'United States', adminDivisionColumn: 'State' },
-    
-    // Asia
-    { filename: 'asia/bahrain.csv', region: 'Asia', country: 'Bahrain', adminDivisionColumn: 'Region' },
-    { filename: 'asia/china.csv', region: 'Asia', country: 'China', adminDivisionColumn: 'Province' },
-    { filename: 'asia/hongkong.csv', region: 'Asia', country: 'Hong Kong', adminDivisionColumn: 'Region' },
-    { filename: 'asia/india.csv', region: 'Asia', country: 'India', adminDivisionColumn: 'State' },
-    { filename: 'asia/indonesia.csv', region: 'Asia', country: 'Indonesia', adminDivisionColumn: 'Province' },
-    { filename: 'asia/japan.csv', region: 'Asia', country: 'Japan', adminDivisionColumn: 'Province' },
-    { filename: 'asia/kuwait.csv', region: 'Asia', country: 'Kuwait', adminDivisionColumn: 'Region' },
-    { filename: 'asia/malaysia.csv', region: 'Asia', country: 'Malaysia', adminDivisionColumn: 'State' },
-    { filename: 'asia/oman.csv', region: 'Asia', country: 'Oman', adminDivisionColumn: 'Region' },
-    { filename: 'asia/philippines.csv', region: 'Asia', country: 'Philippines', adminDivisionColumn: 'Region' },
-    { filename: 'asia/qatar.csv', region: 'Asia', country: 'Qatar', adminDivisionColumn: 'Region' },
-    { filename: 'asia/saudiarabia.csv', region: 'Asia', country: 'Saudi Arabia', adminDivisionColumn: 'Region' },
-    { filename: 'asia/singapore.csv', region: 'Asia', country: 'Singapore', adminDivisionColumn: 'Region' },
-    { filename: 'asia/southkorea.csv', region: 'Asia', country: 'South Korea', adminDivisionColumn: 'Province' },
-    { filename: 'asia/taiwan.csv', region: 'Asia', country: 'Taiwan', adminDivisionColumn: 'Province' },
-    { filename: 'asia/thailand.csv', region: 'Asia', country: 'Thailand', adminDivisionColumn: 'Region' },
-    { filename: 'asia/unitedarabemirates.csv', region: 'Asia', country: 'United Arab Emirates', adminDivisionColumn: 'Province' },
-    { filename: 'asia/vietnam.csv', region: 'Asia', country: 'Vietnam', adminDivisionColumn: 'Region' },
-    
-    // Europe
-    { filename: 'europe/austria.csv', region: 'Europe', country: 'Austria', adminDivisionColumn: 'State' },
-    { filename: 'europe/belgium.csv', region: 'Europe', country: 'Belgium', adminDivisionColumn: 'Region' },
-    { filename: 'europe/czechia.csv', region: 'Europe', country: 'Czechia', adminDivisionColumn: 'Region' },
-    { filename: 'europe/finland.csv', region: 'Europe', country: 'Finland', adminDivisionColumn: 'Region' },
-    { filename: 'europe/france.csv', region: 'Europe', country: 'France', adminDivisionColumn: 'Region' },
-    { filename: 'europe/germany.csv', region: 'Europe', country: 'Germany', adminDivisionColumn: null },
-    { filename: 'europe/italy.csv', region: 'Europe', country: 'Italy', adminDivisionColumn: 'Region' },
-    { filename: 'europe/latvia.csv', region: 'Europe', country: 'Latvia', adminDivisionColumn: 'Region' },
-    { filename: 'europe/luxembourg.csv', region: 'Europe', country: 'Luxembourg', adminDivisionColumn: 'Region' },
-    { filename: 'europe/netherlands.csv', region: 'Europe', country: 'Netherlands', adminDivisionColumn: 'Province' },
-    { filename: 'europe/norway.csv', region: 'Europe', country: 'Norway', adminDivisionColumn: 'Region' },
-    { filename: 'europe/poland.csv', region: 'Europe', country: 'Poland', adminDivisionColumn: 'Region' },
-    { filename: 'europe/portugal.csv', region: 'Europe', country: 'Portugal', adminDivisionColumn: 'Region' },
-    { filename: 'europe/serbia.csv', region: 'Europe', country: 'Serbia', adminDivisionColumn: 'Region' },
-    { filename: 'europe/spain.csv', region: 'Europe', country: 'Spain', adminDivisionColumn: 'Region' },
-    { filename: 'europe/sweden.csv', region: 'Europe', country: 'Sweden', adminDivisionColumn: 'Region' },
-    { filename: 'europe/switzerland.csv', region: 'Europe', country: 'Switzerland', adminDivisionColumn: null },
-    { filename: 'europe/ukraine.csv', region: 'Europe', country: 'Ukraine', adminDivisionColumn: 'Region' },
-    { filename: 'europe/unitedkingdom.csv', region: 'Europe', country: 'United Kingdom', adminDivisionColumn: 'Country' },
-    
-    // Africa
-    { filename: 'africa/morocco.csv', region: 'Africa', country: 'Morocco', adminDivisionColumn: 'Region' },
-    { filename: 'africa/southafrica.csv', region: 'Africa', country: 'South Africa', adminDivisionColumn: 'Province' },
-    
-    // Oceania
-    { filename: 'oceania/australia.csv', region: 'Oceania', country: 'Australia', adminDivisionColumn: 'State' },
-    { filename: 'oceania/newzealand.csv', region: 'Oceania', country: 'New Zealand', adminDivisionColumn: 'Region' }
-];
+    window.TheatreDatabase = TheatreDatabase;
+    window.TheatreDatabase.parseCsv = parseCsv;
+})();

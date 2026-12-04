@@ -4,11 +4,11 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>IMAX Theatre Database - Global View</title>
-    <meta name="description" content="Browse IMAX theatres worldwide with advanced filtering by region, projector type, and specifications.">
-    
+    <meta name="description" content="Browse every IMAX theatre worldwide. Filter by location, theatre type, projector and 70mm film, and compare screen sizes.">
+
     <link rel="stylesheet" href="css/shared.css">
     <script src="js/theme.js"></script>
-    <link rel="stylesheet" href="css/database.css">
+    <link rel="stylesheet" href="css/database.css?v=5">
 </head>
 <body>
     <div class="container">
@@ -18,134 +18,99 @@
 
         <div class="page-header">
             <h1 class="page-title">IMAX Theatre Database</h1>
-            <p class="page-subtitle">Browse and search all IMAX locations worldwide</p>
+            <p class="page-subtitle">Every open IMAX theatre, from the community-maintained IMAX spreadsheet.
+                <span id="dataUpdated" hidden>Updated <time></time> from the <a href="https://docs.google.com/spreadsheets/d/1asNKZ3g5h0r8I99adtetgWralttHixkfRPPWcxc1EyE/htmlview" target="_blank" rel="noopener">source sheet</a>.</span>
+            </p>
         </div>
 
-        <div class="controls">
+        <section class="controls" id="filters" aria-label="Filters">
+            <div class="control-row control-row-search">
+                <div class="control-group">
+                    <label for="searchInput">Search</label>
+                    <input type="search" id="searchInput" placeholder="Theatre, city, country, projector, film…" autocomplete="off">
+                </div>
+            </div>
+
             <div class="control-row">
                 <div class="control-group">
                     <label for="regionSelect">Region</label>
-                    <select id="regionSelect">
-                        <option value="">All Regions</option>
-                    </select>
+                    <select id="regionSelect"><option value="">All regions</option></select>
                 </div>
                 <div class="control-group">
                     <label for="countrySelect">Country</label>
-                    <select id="countrySelect">
-                        <option value="">All Countries</option>
-                    </select>
+                    <select id="countrySelect"><option value="">All countries</option></select>
                 </div>
                 <div class="control-group">
-                    <label for="adminDivSelect">State / Province</label>
-                    <select id="adminDivSelect">
-                        <option value="">All Divisions</option>
-                    </select>
+                    <label for="stateSelect">State / Province / Region</label>
+                    <select id="stateSelect"><option value="">All states / provinces</option></select>
+                </div>
+                <div class="control-group">
+                    <label for="citySelect">City</label>
+                    <select id="citySelect"><option value="">All cities</option></select>
                 </div>
             </div>
 
-            <div class="control-row">
-                <div class="control-group">
-                    <label for="citySelect">City</label>
-                    <select id="citySelect">
-                        <option value="">All Cities</option>
-                    </select>
-                </div>
-                <div class="control-group">
-                    <label for="projectorFilter">Digital Projector</label>
-                    <select id="projectorFilter">
-                        <option value="">All Types</option>
-                    </select>
-                </div>
-                <div class="control-group">
-                    <label for="aspectRatioFilter">Screen Aspect</label>
-                    <select id="aspectRatioFilter">
-                        <option value="">All Sizes</option>
-                    </select>
-                </div>
+            <div class="facet">
+                <span class="facet-label" id="presetsLabel">Quick filters</span>
+                <div class="chips" id="presets" role="group" aria-labelledby="presetsLabel"></div>
             </div>
-            <div class="control-row control-row-actions">
-                <div class="control-group">
-                    <label for="filmCapabilityFilter">Film Capable</label>
-                    <select id="filmCapabilityFilter">
-                        <option value="">All Theatres</option>
-                        <option value="yes">Yes</option>
-                        <option value="no">No</option>
-                    </select>
-                </div>
-                <div class="control-group">
-                    <label>Units</label>
-                    <div class="unit-toggle" role="group" aria-label="Dimension units">
-                        <button type="button" class="unit-option active" data-unit="metric">Metric</button>
-                        <button type="button" class="unit-option" data-unit="imperial">Imperial</button>
-                    </div>
-                </div>
-                <div class="control-group controls-button-group">
-                    <label aria-hidden="true">&nbsp;</label>
-                    <button id="resetBtn" class="btn btn-secondary">Reset</button>
-                    <button id="exportBtn" class="btn btn-secondary">Export CSV</button>
-                </div>
+            <details class="facet-panel" id="facetPanel" open>
+                <summary>More filters <span class="facet-panel-hint">Theater type, digital and film projector</span> <span class="facet-panel-count" id="facetPanelCount"></span></summary>
+            <div class="facet">
+                <span class="facet-label" id="typeLabel">Theater Type</span>
+                <div class="chips" id="facet-type" role="group" aria-labelledby="typeLabel"></div>
             </div>
-            <div class="control-row search-row">
-                <div class="control-group">
-                    <label for="searchInput">Search</label>
-                    <input type="text" id="searchInput" placeholder="Location name...">
-                </div>
+            <div class="facet">
+                <span class="facet-label" id="projectorLabel">Digital Projector</span>
+                <div class="chips" id="facet-projector" role="group" aria-labelledby="projectorLabel"></div>
             </div>
-        </div>
+            <div class="facet">
+                <span class="facet-label" id="filmLabel">Film Projector</span>
+                <div class="chips" id="facet-film" role="group" aria-labelledby="filmLabel"></div>
+            </div>
+            </details>
+        </section>
 
         <div id="loadingDiv" class="loading">
             <div class="loading-spinner"></div>
-            <p>Loading IMAX theatre data...</p>
+            <p>Loading IMAX theatre data…</p>
         </div>
 
-        <div id="statsContainer" class="stats-container">
-            <div class="stats-grid">
-                <div class="stat-card">
-                    <div class="stat-number" id="totalTheatres">0</div>
-                    <div class="stat-label">Total Theatres</div>
-                </div>
-                <div class="stat-card">
-                    <div class="stat-number" id="totalRegions">0</div>
-                    <div class="stat-label">Countries</div>
-                </div>
-                <div class="stat-card">
-                    <div class="stat-number" id="totalCities">0</div>
-                    <div class="stat-label">Cities</div>
-                </div>
-                <div class="stat-card">
-                    <div class="stat-number" id="projectorTypes">0</div>
-                    <div class="stat-label">Projector Types</div>
+        <div id="errorDiv" class="error" role="alert" hidden></div>
+
+        <section id="results" hidden aria-label="Results">
+            <div class="results-bar">
+                <p id="resultSummary" class="result-summary" aria-live="polite"></p>
+                <div class="results-actions">
+                    <label class="sort-control">
+                        <span>Sort</span>
+                        <select id="sortSelect"></select>
+                    </label>
+                    <div class="unit-toggle" id="unitToggle" role="group" aria-label="Screen size units">
+                        <button type="button" class="unit-option active" data-unit="m" aria-pressed="true">Metres</button>
+                        <button type="button" class="unit-option" data-unit="ft" aria-pressed="false">Feet</button>
+                    </div>
+                    <button id="resetBtn" type="button" class="btn btn-secondary">Reset</button>
+                    <button id="exportBtn" type="button" class="btn btn-secondary">Export CSV</button>
                 </div>
             </div>
-        </div>
 
-        <div id="errorDiv" class="error-container"></div>
+            <p id="noResults" class="no-results" hidden>No theatres match. Try removing a filter or use Reset.</p>
 
-        <div id="tableContainer" class="table-container" style="display: none;">
-            <div class="table-scroll-wrapper">
-                <table id="theatreTable">
-                    <thead>
-                        <tr>
-                            <th class="sortable-column" data-sort-field="Region"><button type="button" class="sort-button"><span class="sort-label">Region</span><span class="sort-indicator"></span></button></th>
-                            <th class="sortable-column" data-sort-field="Country"><button type="button" class="sort-button"><span class="sort-label">Country/Area</span><span class="sort-indicator"></span></button></th>
-                            <th class="sortable-column" data-sort-field="Administrative Division"><button type="button" class="sort-button"><span class="sort-label">Province/State</span><span class="sort-indicator"></span></button></th>
-                            <th class="sortable-column" data-sort-field="City"><button type="button" class="sort-button"><span class="sort-label">City</span><span class="sort-indicator"></span></button></th>
-                            <th class="sortable-column" data-sort-field="Location Name"><button type="button" class="sort-button"><span class="sort-label">Location Name</span><span class="sort-indicator"></span></button></th>
-                            <th class="sortable-column" data-sort-field="Screen Aspect Ratio (AR)"><button type="button" class="sort-button"><span class="sort-label">Screen Aspect Ratio</span><span class="sort-indicator"></span></button></th>
-                            <th class="sortable-column" data-sort-field="Digital Projector"><button type="button" class="sort-button"><span class="sort-label">Digital Projector</span><span class="sort-indicator"></span></button></th>
-                            <th class="sortable-column" data-sort-field="Maximum AR for digital projection"><button type="button" class="sort-button"><span class="sort-label">Max Digital AR</span><span class="sort-indicator"></span></button></th>
-                            <th class="sortable-column" data-sort-field="Film Projector"><button type="button" class="sort-button"><span class="sort-label">Film Projector</span><span class="sort-indicator"></span></button></th>
-                            <th class="sortable-column" data-sort-field="Height"><button type="button" class="sort-button"><span class="sort-label">Height</span><span class="sort-indicator"></span></button></th>
-                            <th class="sortable-column" data-sort-field="Width"><button type="button" class="sort-button"><span class="sort-label">Width</span><span class="sort-indicator"></span></button></th>
-                            <th class="sortable-column" data-sort-field="Commercial films shown?"><button type="button" class="sort-button"><span class="sort-label">Commercial Films</span><span class="sort-indicator"></span></button></th>
-                        </tr>
-                    </thead>
-                    <tbody id="theatreTableBody">
-                    </tbody>
-                </table>
+            <div id="tableContainer" class="table-container">
+                <div class="table-scroll-wrapper" tabindex="0" aria-label="Theatres table, scrolls sideways">
+                    <table id="theatreTable">
+                        <thead></thead>
+                        <tbody id="theatreTableBody"></tbody>
+                    </table>
+                </div>
             </div>
-            <button id="tableScrollArrow" class="table-scroll-arrow" type="button" aria-label="Scroll table right">&rarr;</button>
-        </div>
+
+            <div id="moreRow" class="more-row" hidden>
+                <button id="showMoreBtn" type="button" class="btn btn-secondary">Show more</button>
+                <button id="showAllBtn" type="button" class="btn btn-secondary">Show all</button>
+            </div>
+        </section>
 
         <footer class="footer">
             <p>Open-source IMAX theatre database. Not affiliated with IMAX Corporation.</p>
@@ -157,18 +122,9 @@
         </footer>
     </div>
 
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
-    <script src="js/theatre-database.js"></script>
+    <script src="js/theatre-database.js?v=5"></script>
     <script>
-        document.addEventListener('DOMContentLoaded', function() {
-            const database = new TheatreDatabase({
-                csvFiles: window.CSV_FILES,
-                region: null,
-                enableComparison: true,
-                showRegionColumn: true
-            });
-            database.initialize();
-        });
+        new TheatreDatabase().initialize();
     </script>
 </body>
 </html>
