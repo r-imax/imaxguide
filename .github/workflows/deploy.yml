@@ -22,21 +22,19 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  # Data validation job
+  # Check the theatre data snapshot the site reads
   validate:
     runs-on: ubuntu-latest
     steps:
     - uses: actions/checkout@v4
-    
+
     - name: Set up Python
       uses: actions/setup-python@v5
       with:
         python-version: '3.x'
-    
-    - name: Validate data files
-      run: |
-        python scripts/validate_data.py
-        echo "✅ All data validation checks passed"
+
+    - name: Check theatre data
+      run: python scripts/sync_sheet.py --check
 
   # Build and deploy job
   deploy:

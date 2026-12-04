@@ -24,8 +24,8 @@
             <section class="nav-grid">
                 <a href="database.html" class="nav-card">
                     <h3>Theatre Database</h3>
-                    <p>Browse IMAX theatres by region. Filter by projector type, screen size, and specifications. Search for specific locations.</p>
-                    <div class="meta">195+ theatres</div>
+                    <p>Every open IMAX theatre worldwide. Filter by location, theatre type, projector and 70mm film, and compare screen sizes.</p>
+                    <div class="meta" id="theatreCount">1,800+ theatres</div>
                 </a>
                 
                 <a href="projectorinformation/" class="nav-card">
@@ -87,8 +87,21 @@
             });
         }
         
+        function showTheatreCount() {
+            fetch('data/meta.json')
+                .then(response => (response.ok ? response.json() : null))
+                .then(meta => {
+                    if (meta && meta.count) {
+                        document.getElementById('theatreCount').textContent =
+                            `${meta.count.toLocaleString()} theatres`;
+                    }
+                })
+                .catch(() => { /* keep the fallback text */ });
+        }
+
         document.addEventListener('DOMContentLoaded', () => {
             setupRegionLinks();
+            showTheatreCount();
         });
     </script>
 </body>

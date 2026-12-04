@@ -11,6 +11,7 @@ Usage:
     python scripts/sync_sheet.py                  # download and update
     python scripts/sync_sheet.py --input file.csv # use a local file instead
     python scripts/sync_sheet.py --summary out.md # also write a change summary
+    python scripts/sync_sheet.py --check          # only check data/theatres.csv
 
 Exit codes: 0 = no changes, 1 = error (nothing written), 2 = data updated.
 """
@@ -195,11 +196,34 @@ def summarise(previous, header, rows, changes):
     return "\n".join(lines) + "\n"
 
 
+def check_committed():
+    """Check the committed snapshot the site reads (used by the deploy workflow)."""
+    try:
+        text = DATA_FILE.read_text(encoding="utf-8")
+        header, rows = parse(text)
+        check(header, rows, None)
+        if text != to_csv(header, rows):
+            raise SyncError(f"{DATA_FILE.name} isn't in the sorted form the sync writes")
+        meta = json.loads(META_FILE.read_text(encoding="utf-8"))
+        if meta.get("count") != len(rows) or meta.get("columns") != header:
+            raise SyncError(f"{META_FILE.name} doesn't match {DATA_FILE.name}")
+    except (SyncError, OSError, ValueError) as exc:
+        print(f"❌ {exc}", file=sys.stderr)
+        return EXIT_ERROR
+    print(f"✅ {DATA_FILE.name}: {len(rows)} theatres, {len(header)} columns")
+    return EXIT_NO_CHANGE
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--input", type=Path, help="read this CSV instead of downloading the sheet")
     parser.add_argument("--summary", type=Path, help="write a Markdown change summary here")
+    parser.add_argument("--check", action="store_true",
+                        help="check the committed data/theatres.csv and meta.json, change nothing")
     args = parser.parse_args()
+
+    if args.check:
+        return check_committed()
 
     try:
         text = args.input.read_text(encoding="utf-8-sig") if args.input else download(EXPORT_URL)
@@ -224,6 +248,7 @@ def main():
         "source": SOURCE_URL,
         "columns": header,
         "count": len(rows),
+        "countries": len({row["Country"] for row in rows if row["Country"]}),
         "synced": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
     }, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     if args.summary:
