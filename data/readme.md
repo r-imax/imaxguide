@@ -1,142 +1,47 @@
-# 📊 IMAX Theatre Database - Data Directory
+# Theatre data
 
-This directory contains CSV files with IMAX theatre data organized by region/country.
+Don't edit these files by hand. They're overwritten by the daily sync (`scripts/sync_sheet.py`) from the "Open Theaters" tab of the [community IMAX spreadsheet](https://docs.google.com/spreadsheets/d/1asNKZ3g5h0r8I99adtetgWralttHixkfRPPWcxc1EyE/htmlview). Corrections belong in the sheet: [open an issue](https://github.com/r-imax/imaxguide/issues) with the details and a source.
 
-## 📁 File Naming Convention
+## `theatres.csv`
 
-Use lowercase names with no spaces:
-- ✅ `canada.csv`
-- ✅ `unitedstates.csv` 
-- ✅ `unitedkingdom.csv`
-- ❌ `Canada.csv`
-- ❌ `United States.csv`
+One row per open theatre. The columns are the sheet's own, in its order:
 
-## 📋 Required CSV Format
+| Column | Example |
+|---|---|
+| Name | `Cineplex Cinemas Yonge Dundas & IMAX` |
+| Country | `Canada` |
+| City | `Toronto` |
+| State/Province/Region | `ON` (blank where the sheet has none) |
+| Theater Type | `Laser (1.90:1)`, `15/70 + Laser (1.43:1)`, `Dome (OMNIMAX)` |
+| Digital Projector | `Xenon`, `Commercial Laser`, `XT Laser`, `GT Laser`, `Unknown Laser`, `N/A` |
+| Film Projector | `N/A`, `GT`, `GT3D`, `SR`, `SR (Single Unit)`, `Unknown` |
+| Screen Height in ft / Screen Width in ft | `29.5`, `55.4` (blank if unknown) |
+| Screen Height in m / Screen Width in m | `9.0`, `16.9` (blank if unknown) |
+| Screen Type | `1.90:1`, `1.43:1`, `Dome` (blank if unknown) |
+| Last known 70mm Film | `The Odyssey (2026)` (blank if none) |
+| Website | an imax.com theatre page, or `Not on IMAX's Website` |
 
-Each CSV file must include these columns:
+The sync sorts rows by country, then city, then name (ignoring case), so the diffs in sync pull requests stay small.
 
-### Administrative Division Column (One Required)
-Choose the most appropriate for your region:
-- `Province` - For Canada, etc.
-- `State` - For United States, Australia, etc.
-- `Region` - For United Kingdom, etc.
-- `District` - For other administrative divisions
+## `meta.json`
 
-### Always Required Columns
-- `City` - Theatre city/town
-- `Location Name` - Full theatre name
-- `Screen Aspect Ratio (AR)` - Format: `1.43:1`, `1.90:1`, `Dome 1.43:1`
-- `Digital Projector` - Equipment type
-- `Maximum AR for digital projection` - Max digital format
-- `Film Projector` - Film capability or "No"
-- `Height` - Screen height with "m" suffix (e.g., `18.29 m`)
-- `Width` - Screen width with "m" suffix (e.g., `25.91 m`)
-- `Commercial films shown?` - `Yes`, `No`, or `Limited`
-
-## ✅ Example CSV Structure
-
-```csv
-Province,City,Location Name,Screen Aspect Ratio (AR),Digital Projector,Maximum AR for digital projection,Film Projector,Height,Width,Commercial films shown?
-Ontario,Toronto,Scotiabank Toronto IMAX,1.43:1,IMAX GT Laser,1.43:1,IMAX SR 15/70 mm,18.29 m,25.91 m,Yes
-British Columbia,Vancouver,Science World IMAX,Dome 1.43:1,IMAX CoLa,1.90:1,IMAX SR 15/70 mm,18.00 m,18.00 m,No
+```json
+{
+  "source": "https://docs.google.com/spreadsheets/d/…/htmlview",
+  "columns": ["Name", "Country", "…"],
+  "count": 1867,
+  "countries": 86,
+  "synced": "2026-12-04T00:17:42Z"
+}
 ```
 
-## 🔧 Data Validation
+`synced` is when the data last changed, not when the sync last ran. The homepage, the About page and the database page read the count and the date from this file.
 
-Before adding new files, run the validation script:
+## Checks
 
-```bash
-# Validate all CSV files
-python scripts/validate_data.py
-
-# Validate specific file
-python scripts/validate_data.py data/yournewfile.csv
-```
-
-## 📊 Data Quality Guidelines
-
-### Administrative Divisions
-- Use standard abbreviations where appropriate (e.g., `CA` for California)
-- Be consistent within each file
-- Use official names/codes when possible
-
-### Theatre Names
-- Include full official name
-- Include "&" or "and" as used by the theatre
-- Include "IMAX" in the name if it's part of the official branding
-
-### Projector Types
-Current known types include:
-- `IMAX GT Laser` - Latest 4K laser projection
-- `IMAX Laser XT` - Enhanced laser system
-- `IMAX CoLa` - Commercial laser
-- `IMAX Digital` - Legacy xenon digital
-- `IMAX SR 15/70 mm` - Film projection
-- `IMAX GT3D 15/70 mm` - 3D film projection
-- `No` - For film projector field when not available
-
-### Screen Dimensions
-- Always include "m" suffix for meters
-- Use decimal format: `18.29 m` not `18.3 m`
-- For dome screens, height and width may be the same
-- Use `0 m` if dimension is unknown
-
-### Aspect Ratios
-- Standard formats: `1.43:1`, `1.90:1`
-- Dome format: `Dome 1.43:1`
-- Unknown: `Unk` or `Unknown`
-
-## 🌍 Regional Organization
-
-### Current Files
-- `canada.csv` - Canadian IMAX theatres
-- `unitedstates.csv` - US IMAX theatres
-
-### Planned Files
-- `unitedkingdom.csv` - UK and Ireland
-- `australia.csv` - Australia and New Zealand  
-- `germany.csv` - Germany, Austria, Switzerland
-- `france.csv` - France and French territories
-- `japan.csv` - Japan
-- `china.csv` - China and Hong Kong
-- `southkorea.csv` - South Korea
-
-## 🤝 Contributing Data
-
-1. **Research** theatre specifications from official sources
-2. **Format** data according to this specification
-3. **Validate** using the validation script
-4. **Test** locally before submitting
-5. **Submit** via pull request with detailed sources
-
-## 📚 Data Sources
-
-### Reliable Sources
-- Official IMAX theatre websites
-- Cinema chain websites
-- IMAX Corporation press releases
-- Theatre technical specifications
-- Industry trade publications
-
-### Avoid
-- User-generated content without verification
-- Outdated information
-- Unofficial fan sites without sources
-- Wikipedia (use their sources instead)
-
-## 🔍 Data Verification
-
-When adding new data:
-- Cross-reference multiple sources
-- Verify technical specifications
-- Check for recent renovations or changes
-- Confirm current operational status
-- Note any limitations or special conditions
-
-## 📞 Help & Support
-
-If you need help with data formatting:
-- Check existing CSV files for examples
-- Run validation script for specific error messages
-- Open an issue on GitHub with questions
-- Contact maintainers for guidance
+`python3 scripts/sync_sheet.py --check` checks the committed files, and the deploy workflow runs it on every push. The sync itself won't write new data if the sheet:
+- stops returning CSV,
+- loses a required column (`Name`, `Country`, `City`),
+- has fewer than 500 rows,
+- has a blank or duplicate theatre name,
+- drops more than 10% of its theatres in one go.
