@@ -5,6 +5,11 @@ on:
     branches: [ main ]
   pull_request:
     branches: [ main ]
+    # Sheet sync PRs only touch these files and are merged straight away;
+    # the sync starts its own deploy afterwards (see sync-sheet.yml).
+    paths-ignore:
+      - 'data/theatres.csv'
+      - 'data/meta.json'
   workflow_dispatch:   # started by the sheet sync after it merges new data
 
 permissions:
