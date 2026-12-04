@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Page not found - IMAX Theatre Database</title>
+    <meta name="robots" content="noindex">
+
+    <!--
+        GitHub Pages serves this page for any address that doesn't exist, at
+        that address. Links here must start at the site root ("/css/...")
+        because a relative link would resolve against the missing address.
+    -->
+    <link rel="stylesheet" href="/css/shared.css">
+    <script src="/js/theme.js"></script>
+    <link rel="stylesheet" href="/css/database.css">
+
+    <script>
+        /*
+         * Forward old addresses from earlier versions of the site to the
+         * database page with the matching filters, before anything is shown.
+         *   /americas.html?city=Toronto   -> /database.html?region=americas&city=Toronto
+         *   /regions/asia/#japan          -> /database.html?region=asia&country=japan
+         */
+        (function () {
+            var REGIONS = ['americas', 'europe', 'asia', 'africa', 'oceania'];
+            var path = window.location.pathname.toLowerCase().replace(/\/+$/, '');
+            var match = path.match(/^\/(?:regions\/)?([a-z]+)(?:\.html|\/index\.html)?$/);
+            var isRegionsPath = path.indexOf('/regions/') === 0;
+            var isRegionPage = /^\/[a-z]+\.html$/.test(path);
+            if (!match || REGIONS.indexOf(match[1]) === -1 || !(isRegionsPath || isRegionPage)) return;
+
+            var params = new URLSearchParams(window.location.search);
+            params.set('region', match[1]);
+            var hash = decodeURIComponent(window.location.hash.slice(1));
+            if (hash && !params.has('country')) params.set('country', hash);
+
+            window.__forwardingTo = match[1];
+            window.location.replace('/database.html?' + params.toString());
+        })();
+    </script>
+
+    <style>
+        .not-found {
+            background: var(--color-surface);
+            border: 1px solid var(--color-border);
+            padding: 32px 24px;
+            margin-bottom: 40px;
+        }
+
+        .not-found p {
+            color: var(--color-text-secondary);
+            line-height: 1.7;
+            margin-bottom: 12px;
+        }
+
+        .not-found code {
+            font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+            font-size: 0.9em;
+            color: var(--color-text);
+            background: var(--color-surface-muted);
+            border: 1px solid var(--color-border-subtle);
+            padding: 1px 6px;
+            word-break: break-all;
+        }
+
+        .not-found-links {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            margin-top: 24px;
+        }
+
+        .not-found-links a {
+            display: inline-block;
+            padding: 10px 16px;
+            font-weight: 600;
+            font-size: 0.95rem;
+            text-decoration: none;
+            border: 1px solid var(--color-border);
+            background: var(--color-surface);
+            color: var(--color-text);
+        }
+
+        .not-found-links a:hover {
+            background: var(--color-surface-hover);
+            border-color: var(--color-border-strong);
+        }
+
+        .not-found-links a.primary {
+            background: var(--color-accent);
+            border-color: var(--color-accent);
+            color: var(--color-on-accent);
+        }
+
+        .not-found-links a.primary:hover {
+            background: var(--color-accent-hover);
+            border-color: var(--color-accent-hover);
+        }
+
+        .forwarding .not-found-message,
+        .not-found-forwarding {
+            display: none;
+        }
+
+        .forwarding .not-found-forwarding {
+            display: block;
+        }
+    </style>
+</head>
+<body>
+    <script>
+        if (window.__forwardingTo) document.body.classList.add('forwarding');
+    </script>
+
+    <div class="container">
+        <div class="breadcrumb">
+            <a href="/">Home</a> / <strong>Page not found</strong>
+        </div>
+
+        <div class="page-header">
+            <h1 class="page-title">Page not found</h1>
+            <p class="page-subtitle">That address isn't part of the IMAX Theatre Database.</p>
+        </div>
+
+        <div class="not-found">
+            <div class="not-found-message">
+                <p>We couldn't find <code id="requestedPath">this page</code>. It may have moved, or the link may be mistyped.</p>
+                <p>All theatres are now on a single database page, where you can filter by region, country and city.</p>
+            </div>
+            <p class="not-found-forwarding">This page has moved. Taking you to the theatre database…</p>
+
+            <div class="not-found-links">
+                <a class="primary" href="/database.html">Browse the theatre database</a>
+                <a href="/">Home</a>
+                <a href="/about/">About</a>
+            </div>
+        </div>
+
+        <footer class="footer">
+            <p>Open-source IMAX theatre database. Not affiliated with IMAX Corporation.</p>
+            <div class="footer-links">
+                <a href="https://github.com/r-imax/imaxguide" target="_blank">GitHub</a>
+                <a href="/about/">About</a>
+                <a href="/about/">License</a>
+            </div>
+        </footer>
+    </div>
+
+    <script>
+        document.getElementById('requestedPath').textContent = window.location.pathname;
+    </script>
+</body>
+</html>
