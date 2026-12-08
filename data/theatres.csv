@@ -256,7 +256,7 @@ Dongguan Houjie Wanda & IMAX,China,Dongguan,Guangdong,Xenon (1.90:1),Xenon,N/A,4
 Dongguan Humen Wanda & IMAX,China,Dongguan,Guangdong,Xenon (1.90:1),Xenon,N/A,38.1,68.0,11.6,20.7,1.90:1,,https://www.imax.com/theatre/dongguan-humen-wanda-imax
 Dongguan Qiyun Plaza Huanxiang & IMAX,China,Dongguan,Guangdong,Xenon (1.90:1),Xenon,N/A,,,,,,,https://www.imax.com/theatre/dongguan-qiyun-plaza-huanxiang-and-imax
 Dongguan Sizhe Cross Cinemas & IMAX,China,Dongguan,Guangdong,Xenon (1.90:1),Xenon,N/A,,,,,,,https://www.imax.com/theatre/dongguan-sizhe-cross-cinemas-imax
-Dongguan Wanda & IMAX,China,Dongguan,Guangdong,Laser (1.43:1),GT Laser,N/A,64.0,105.2,19.5,32.1,1.43:1,,https://www.imax.com/theatre/dongguan-wanda-imax
+Dongguan Wanda & IMAX,China,Dongguan,Guangdong,Laser (1.43:1),GT Laser,N/A,66.6,91.1,20.3,27.8,1.43:1,,https://www.imax.com/theatre/dongguan-wanda-imax
 "IMAX Dome, Dongguan Science & Technology Museum",China,Dongguan,Guangdong,Dome (OMNIMAX),N/A,GT,,59.1,,18.0,Dome,,https://www.imax.com/theatre/imax-dome-dongguan-science-technology-museum
 Dongtai Zhongnan City Omnijoi & IMAX,China,Dongtai,Jiangsu,Xenon (1.90:1),Xenon,N/A,,,,,,,https://www.imax.com/theatre/dongtai-zhongnan-city-omnijoi-imax
 Dongying Wanda & IMAX,China,Dongying,Shandong,Xenon (1.90:1),Xenon,N/A,38.5,68.4,11.7,20.9,1.90:1,,https://www.imax.com/theatre/dongying-wanda-imax
@@ -1087,7 +1087,7 @@ T-JOY Hiroshima Wald 11 & IMAX,Japan,Hiroshima,Hiroshima,Xenon (1.90:1),Xenon,N/
 US Cinema Chiharadai & IMAX,Japan,Ichihara,Chiba,Xenon (1.90:1),Xenon,N/A,30.2,,9.2,,,,https://www.imax.com/theatre/us-cinema-chiharadai-imax
 AEON Ichikawa Myoden & IMAX,Japan,Ichikawa-shi,Chiba,Laser (1.90:1),Commercial Laser,N/A,,,,,,,https://www.imax.com/theatre/aeon-ichikawa-myoden-imax
 Cinema Sunshine Iizuka & IMAX,Japan,Iizuka,Fukuoka,Laser (1.90:1),Unknown Laser,N/A,,,,,,,https://www.imax.com/theatre/cinema-sunshine-iizuka-imax
-"Space Theatre, Municipal Science Hall",Japan,Kagoshima,Kagoshima,Dome (OMNIMAX),Commercial Laser,GT,,67.3,,20.5,Dome,,https://www.imax.com/theatre/space-theatre-municipal-science-hall
+"Space Theatre, Municipal Science Hall",Japan,Kagoshima,Kagoshima,Dome (OMNIMAX),N/A,GT,,67.3,,20.5,Dome,,https://www.imax.com/theatre/space-theatre-municipal-science-hall
 Aeon Kakamigahara & IMAX,Japan,Kakamigahara-shi,Gifu,Laser (1.90:1),Commercial Laser,N/A,,,,,,,https://www.imax.com/theatre/aeon-kakamigahara-imax
 United Cinemas Kanazawa & IMAX,Japan,Kanazawa,Ishikawa,Laser (1.90:1),Unknown Laser,N/A,,,,,,,https://www.imax.com/theatre/united-cinemas-kanazawa-and-imax
 109 Cinemas Kawasaki & IMAX,Japan,Kawasaki-shi,Kanagawa,Laser (1.90:1),Commercial Laser,N/A,29.5,57.1,9.0,17.4,1.90:1,,https://www.imax.com/theatre/109-cinemas-kawasaki-imax
@@ -1157,10 +1157,10 @@ Kinepolis Kirchberg & IMAX,Luxembourg,Kirchberg,Kirchberg,Laser (1.90:1),XT Lase
 TGV Gurney Paragon & IMAX,Malaysia,George Town,Penang,Laser (1.90:1),Unknown Laser,N/A,38.1,66.9,11.6,20.4,1.90:1,,https://www.imax.com/theatre/tgv-gurney-paragon-imax
 GSC Mid Valley Southkey & IMAX,Malaysia,Johor Bahru,Johor,Xenon (1.90:1),Xenon,N/A,,,,,,,https://www.imax.com/theatre/gsc-mid-valley-southkey-imax
 GSC Paradigm Mall JB & IMAX,Malaysia,Johor Bahru,Johor,Laser (1.90:1),Unknown Laser,N/A,,,,,,,https://www.imax.com/theatre/gsc-paradigm-mall-jb-and-imax
-TGV Tebrau & IMAX,Malaysia,Johor Bahru,Johor,Xenon (1.90:1),Xenon,N/A,35.1,63.6,10.7,19.4,1.90:1,,https://www.imax.com/theatre/tgv-tebrau-imax
+TGV Tebrau & IMAX,Malaysia,Johor Bahru,Johor,Laser (1.90:1),Unknown Laser,N/A,35.1,63.6,10.7,19.4,1.90:1,,https://www.imax.com/theatre/tgv-tebrau-imax
 "Aurum Theatre, The Exchange TRX & IMAX",Malaysia,Kuala Lumpur,Kuala Lumpur,Laser (1.90:1),Commercial Laser,N/A,,,,,,,https://www.imax.com/theatre/aurum-theatre-the-exchange-trx-and-imax
 GSC KL East Mall & IMAX,Malaysia,Kuala Lumpur,Kuala Lumpur,Laser (1.90:1),XT Laser,N/A,,,,,,,https://www.imax.com/theatre/gsc-kl-east-mall-and-imax
-GSC Mid Valley Megamall & IMAX,Malaysia,Kuala Lumpur,,Laser (1.90:1),Unknown Laser,N/A,,,,,,,https://www.imax.com/theatre/gsc-mid-valley-megamall-and-imax
+GSC Mid Valley Megamall & IMAX,Malaysia,Kuala Lumpur,Kuala Lumpur,Laser (1.90:1),Unknown Laser,N/A,,,,,,,https://www.imax.com/theatre/gsc-mid-valley-megamall-and-imax
 TGV Pavilion Bukit Jalil & IMAX,Malaysia,Kuala Lumpur,Kuala Lumpur,Laser (1.90:1),XT Laser,N/A,36.4,68.6,11.1,20.9,1.90:1,,https://www.imax.com/theatre/tgv-pavilion-bukit-jalil-imax
 TGV Pavilion Damansara Heights & IMAX,Malaysia,Kuala Lumpur,Kuala Lumpur,Laser (1.90:1),Unknown Laser,N/A,,,,,,,https://www.imax.com/theatre/tgv-pavilion-damansara-heights-and-imax
 TGV Sunway Velocity & IMAX,Malaysia,Kuala Lumpur,Kuala Lumpur,Laser (1.90:1),Commercial Laser,N/A,63.6,85.0,19.4,25.9,1.43:1,,https://www.imax.com/theatre/tgv-sunway-velocity-imax
