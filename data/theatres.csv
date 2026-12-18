@@ -13,6 +13,7 @@ Hoyts Melbourne Central & IMAX,Australia,Melbourne,VIC,Laser (1.90:1),Unknown La
 IMAX Melbourne,Australia,Melbourne,VIC,15/70 + Laser (1.43:1),GT Laser,GT3D,75.5,105.0,23.0,32.0,1.43:1,,https://www.imax.com/theatre/imax-melbourne-museum
 "Village Cinemas, Fountain Gate IMAX",Australia,Melbourne,VIC,Laser (1.90:1),Unknown Laser,N/A,,,,,,,https://www.imax.com/theatre/village-cinemas-fountain-gate-imax
 Event Cinemas Miranda & IMAX,Australia,Miranda,NSW,Laser (1.90:1),Unknown Laser,N/A,,,,,,,https://www.imax.com/theatre/event-cinemas-miranda-and-imax
+Hoyts Wetherill Park & IMAX,Australia,Sydney,NSW,Laser (1.90:1),Unknown Laser,N/A,,,,,,,https://www.imax.com/theatre/hoyts-wetherill-park-and-imax
 IMAX Sydney,Australia,Sydney,NSW,Laser (1.43:1),GT Laser,N/A,78.1,95.1,23.8,29.0,1.43:1,Star Wars: The Force Awakens (2015),https://www.imax.com/theatre/lg-imax-darling-harbour
 CineplexX Graz & IMAX,Austria,Graz,Styria,Laser (1.90:1),Commercial Laser,N/A,30.2,57.1,9.2,17.4,1.90:1,,https://www.imax.com/theatre/cineplexx-graz-imax
 Cineplexx Hohenems & IMAX,Austria,Hohenems,Vorarlberg,Laser (1.90:1),Commercial Laser,N/A,29.9,55.8,9.1,17.0,1.90:1,,https://www.imax.com/theatre/cineplexx-hohenems-imax
@@ -198,7 +199,7 @@ Chengdu The RING Infinite Dream Space & IMAX,China,Chengdu,Sichuan,Xenon (1.90:1
 Chengdu Tianfu Joy City Bona & IMAX,China,Chengdu,Sichuan,Laser (1.90:1),Unknown Laser,N/A,,,,,,,https://www.imax.com/theatre/chengdu-tianfu-joy-city-bona-and-imax
 Chengdu UA IFC & IMAX,China,Chengdu,Sichuan,Xenon (1.90:1),Xenon,N/A,,,,,,,https://www.imax.com/theatre/chengdu-ua-ifc-imax
 Chengdu Xindu Seven One CGV & IMAX,China,Chengdu,Sichuan,Xenon (1.90:1),Xenon,N/A,,,,,,,https://www.imax.com/theatre/chengdu-xindu-seven-one-cgv-imax
-Chengdu Yinglifang 773 IMAX,China,Chengdu,Sichuan,Xenon (1.90:1),Xenon,N/A,,,,,,,https://www.imax.com/theatre/chengdu-yinglifang-773-imax
+Chengdu Yinglifang 773 IMAX,China,Chengdu,Sichuan,Laser (1.90:1),Unknown Laser,N/A,,,,,,,https://www.imax.com/theatre/chengdu-yinglifang-773-imax
 Longfor Beicheng Paradise Walk China Film Zijing Int'l & IMAX,China,Chengdu,Sichuan,Laser (1.90:1),Unknown Laser,N/A,,,,,,,https://www.imax.com/theatre/longfor-beicheng-paradise-walk-china-film-zijing-intl-and-imax
 Chengdu Xipu CGV & IMAX,China,"Chengdu, Sichuan",,Laser (1.90:1),Unknown Laser,N/A,,,,,,,https://www.imax.com/theatre/chengdu-xipu-cgv-imax
 Chenzhou Wanda & IMAX,China,Chenzhou,Hunan,Xenon (1.90:1),Xenon,N/A,38.4,68.7,11.7,20.9,1.90:1,,https://www.imax.com/theatre/chenzhou-wanda-imax
@@ -943,6 +944,7 @@ Pathe Brumath & IMAX,France,Brumath,Grand Est,Laser (1.90:1),Unknown Laser,N/A,,
 Cineum Cannes & IMAX,France,Cannes,Provence-Alpes-Côte d'Azur,Laser (1.90:1),Unknown Laser,N/A,,,,,,,https://www.imax.com/theatre/cineum-cannes-imax
 Pathe Conflans & IMAX,France,Conflans-Sainte-Honorine,Île-de-France,Laser (1.90:1),GT Laser,N/A,48.2,82.0,14.7,25.0,1.90:1,,https://www.imax.com/theatre/pathe-conflans-imax
 Majestic Dole Rive Gauche & IMAX,France,Dole,Bourgogne-Franche-Comté,Laser (1.90:1),Unknown Laser,N/A,,,,,,,https://www.imax.com/theatre/majestic-dole-rive-gauche-and-imax
+Cinema Megarama Ecole-Valentin & IMAX,France,Ecole-Valentin,Bourgogne-Franche-Comté,Laser (1.90:1),Unknown Laser,N/A,,,,,,,https://www.imax.com/theatre/cinema-megarama-ecole-valentin-and-imax
 Megarama Givors & IMAX,France,Givors,Auvergne-Rhône-Alpes,Laser (1.90:1),Unknown Laser,N/A,,,,,,,https://www.imax.com/theatre/megarama-givors-and-imax
 Pathe Grenoble & IMAX,France,Grenoble,Auvergne-Rhône-Alpes,Laser (1.90:1),Commercial Laser,N/A,,,,,,,https://www.imax.com/theatre/pathe-grenoble-and-imax
 Cinema Pathe Quai d'Ivry & IMAX,France,Ivry-sur-Seine,Île-de-France,Laser (1.90:1),Commercial Laser,N/A,36.1,68.9,11.0,21.0,1.90:1,,https://www.imax.com/theatre/cinema-pathe-quai-divry-imax
@@ -1190,8 +1192,8 @@ Cinemex Parque Delta & IMAX,Mexico,Mexico City,Mexico City,Laser (1.90:1),Unknow
 Cinemex Santa Fe & IMAX,Mexico,Mexico City,Mexico City,Laser (1.90:1),Unknown Laser,N/A,,,,,,,https://www.imax.com/theatre/cinemex-santa-fe-15-and-imax
 Cinemex Tezontle & IMAX,Mexico,Mexico City,Mexico City,Laser (1.90:1),Unknown Laser,N/A,,,,,,,https://www.imax.com/theatre/cmx-tezontle-10-and-imax
 Cinépolis Fórum Buenavista & IMAX,Mexico,Mexico City,Mexico City,Xenon (1.90:1),Xenon,N/A,30.3,54.8,9.2,16.7,1.90:1,,https://www.imax.com/theatre/cinépolis-fórum-buenavista-imax
-Cinépolis Perisur & IMAX,Mexico,Mexico City,Mexico City,Xenon (1.90:1),Xenon,N/A,40.9,57.4,12.7,17.5,1.43:1,,https://www.imax.com/theatre/cinépolis-perisur-imax
-Cinépolis Universidad & IMAX,Mexico,Mexico City,Mexico City,Xenon (1.90:1),Xenon,N/A,45.1,70.2,13.8,21.4,1.90:1,,https://www.imax.com/theatre/cinépolis-universidad-imax
+Cinépolis Perisur & IMAX,Mexico,Mexico City,Mexico City,Laser (1.90:1),Unknown Laser,N/A,40.9,57.4,12.7,17.5,1.43:1,,https://www.imax.com/theatre/cinépolis-perisur-imax
+Cinépolis Universidad & IMAX,Mexico,Mexico City,Mexico City,Laser (1.90:1),Unknown Laser,N/A,45.1,70.2,13.8,21.4,1.90:1,,https://www.imax.com/theatre/cinépolis-universidad-imax
 CMX Parque Delta 10 & IMAX,Mexico,Mexico City,Mexico City,Laser (1.90:1),Unknown Laser,N/A,,,,,,,https://www.imax.com/theatre/cmx-parque-delta-10-and-imax
 CMX Tezontle 10 & IMAX,Mexico,Mexico City,Mexico City,Laser (1.90:1),Unknown Laser,N/A,,,,,,,https://www.imax.com/theatre/cmx-tezontle-10-and-imax
 Cinépolis Galerias Monterrey & IMAX,Mexico,Monterrey,Nuevo León,Xenon (1.90:1),Xenon,N/A,30.4,55.0,9.3,16.8,1.90:1,,https://www.imax.com/theatre/cinepolis-galerias-monterrey-imax
@@ -1221,7 +1223,7 @@ Pathe Schouwburgplein & IMAX,Netherlands,Rotterdam,South Holland,Laser (1.90:1),
 Pathe Tilburg & IMAX,Netherlands,Tilburg,North Brabant,Laser (1.90:1),Commercial Laser,N/A,32.8,62.3,10.0,19.0,1.90:1,,https://www.imax.com/theatre/pathe-tilburg-imax
 Pathe Utrecht Leidsche Rijn & IMAX,Netherlands,Utrecht,Utrecht,Laser (1.90:1),Unknown Laser,N/A,,,,,,,https://www.imax.com/theatre/pathe-utrecht-leidsche-rijn-and-imax
 Event Cinemas Queen Street & IMAX,New Zealand,Auckland,AUK,Laser (1.43:1),GT Laser,N/A,65.3,88.6,19.9,27.0,1.43:1,Interstellar (2014),https://www.imax.com/theatre/event-cinemas-queen-street-imax
-Hoyts Sylvia Park,New Zealand,Auckland,AUK,Laser (1.90:1),XT Laser,N/A,,,,,,,Not on IMAX's Website
+Hoyts Sylvia Park,New Zealand,Auckland,AUK,Laser (1.90:1),XT Laser,N/A,,,,,,,https://www.imax.com/theatre/hoyts-sylvia-park-and-imax
 Event Cinemas Queensgate & IMAX,New Zealand,Lower Hutt,WGN,Laser (1.90:1),Commercial Laser,N/A,41.0,76.1,12.5,23.2,1.90:1,,https://www.imax.com/theatre/event-cinemas-queensgate-imax
 Filmhouse & IMAX,Nigeria,Lagos,,Xenon (1.90:1),Xenon,N/A,40.0,70.2,12.2,21.4,1.90:1,,https://www.imax.com/theatre/filmhouse-and-imax
 Filmhouse Circle Mall & IMAX,Nigeria,Lagos,,Xenon (1.90:1),Xenon,N/A,,,,,,,https://www.imax.com/theatre/filmhouse-imax
@@ -1686,6 +1688,7 @@ AMC Festival Plaza 16 & IMAX,USA,Montgomery,AL,Xenon (1.90:1),Xenon,N/A,26.6,47.
 Regal Warren Moore & IMAX,USA,Moore,OK,Laser (1.90:1),Commercial Laser,N/A,42.2,80.0,12.9,24.4,1.90:1,,https://www.imax.com/theatre/regal-warren-moore-imax
 AMC Southlake Pavilion 24 & IMAX,USA,Morrow,GA,Laser (1.90:1),Commercial Laser,N/A,32.5,58.4,9.9,17.8,1.90:1,,https://www.imax.com/theatre/amc-southlake-pavilion-24-imax
 AMC Muncie 12 & IMAX,USA,Muncie,IN,Xenon (1.90:1),Xenon,N/A,24.3,45.3,7.4,13.8,1.90:1,,https://www.imax.com/theatre/amc-muncie-12-imax
+GTC Market Common & IMAX,USA,Myrtle Beach,SC,Laser (1.90:1),Unknown Laser,N/A,29.0,55.0,9.0,17.0,1.90:1,,https://www.imax.com/theatre/gtc-market-common-and-imax
 AMC Showplace Naperville 16 & IMAX,USA,Naperville,IL,Laser (1.90:1),Unknown Laser,N/A,27.3,50.8,8.3,15.5,1.90:1,,https://www.imax.com/theatre/amc-showplace-naperville-16-imax
 Regal Naples & IMAX,USA,Naples,FL,Laser (1.90:1),Commercial Laser,N/A,,,,,,,https://www.imax.com/theatre/regal-naples-imax
 Regal Opry Mills & IMAX,USA,Nashville,TN,15/70 + Laser (1.90:1),Commercial Laser,GT3D,65.6,90.0,20.0,27.4,1.43:1,The Odyssey (2026),https://www.imax.com/theatre/regal-opry-mills-imax
