@@ -1138,7 +1138,7 @@ TOHO Cinemas Utsunomiya & IMAX,Japan,Utsunomiya,Tochigi,Laser (1.90:1),Unknown L
 IMAX Cinema Sunshine Yamatokoriyama,Japan,Yamatokoriyama-shi,Nara,Laser (1.90:1),Commercial Laser,N/A,31.5,60.0,9.6,18.3,1.90:1,,https://www.imax.com/theatre/imax-cinema-sunshine-yamatokoriyama
 109 Cinemas Yumegaoka & IMAX,Japan,Yokohama,Kanagawa,Laser (1.90:1),Unknown Laser,N/A,,,,,,,https://www.imax.com/theatre/109-cinemas-yumegaoka-and-imax
 Yokohama Burg13 & IMAX,Japan,Yokohama,Kanagawa,Laser (1.90:1),Unknown Laser,N/A,34.4,62.7,10.5,19.1,1.90:1,,https://www.imax.com/theatre/yokohama-burg13-imax
-TOHO Cinemas LaLaport Yokohama & IMAX,Japan,Yokohama City,Kanagawa,Xenon (1.90:1),Xenon,N/A,,,,,,,https://www.imax.com/theatre/toho-cinemas-lalaport-yokohama-imax
+TOHO Cinemas LaLaport Yokohama & IMAX,Japan,Yokohama City,Kanagawa,Laser (1.90:1),Unknown Laser,N/A,,,,,,,https://www.imax.com/theatre/toho-cinemas-lalaport-yokohama-imax
 Grand Cinemas City Mall & IMAX,Jordan,Amman,,Xenon (1.90:1),Xenon,N/A,35.4,64.0,10.8,19.5,1.90:1,,https://www.imax.com/theatre/grand-cinemas-city-mall-imax
 Halyk Kinopark 16 & IMAX,Kazakhstan,Almaty,Almaty,Laser (1.90:1),Unknown Laser,N/A,,,,,,,https://www.imax.com/theatre/halyk-kinopark-16-and-imax
 Kinopark 11 Esentai IMAX,Kazakhstan,Almaty,Almaty,Xenon (1.90:1),Xenon,N/A,36.1,67.9,11.0,20.7,1.90:1,,https://www.imax.com/theatre/kinopark-11-esentai-imax
@@ -1567,6 +1567,7 @@ Regal UA Farmingdale & IMAX,USA,Farmingdale,NY,Xenon (1.90:1),Xenon,N/A,29.5,52.
 AMC Fayetteville 14 & IMAX,USA,Fayetteville,NC,Laser (1.90:1),Commercial Laser,N/A,35.7,65.8,10.9,20.1,1.90:1,,https://www.imax.com/theatre/amc-fayetteville-14-imax
 Malco Razorback & IMAX,USA,Fayetteville,AR,Xenon (1.90:1),Xenon,N/A,28.8,51.8,8.8,15.8,1.90:1,,https://www.imax.com/theatre/malco-razorback-imax
 AMC Fitchburg 18 & IMAX,USA,Fitchburg,WI,Xenon (1.90:1),Xenon,N/A,44.0,70.0,13.4,21.3,1.90:1,The Dark Knight Rises (2012),https://www.imax.com/theatre/amc-fitchburg-18-imax
+EVO Entertainment Forney & IMAX,USA,Forney,TX,Laser (1.90:1),Unknown Laser,N/A,,,,,,,https://www.imax.com/theatre/evo-entertainment-forney-and-imax
 "Autonation IMAX, Museum of Discovery & Science",USA,Fort Lauderdale,FL,15/70 + Laser (1.43:1),GT Laser,GT3D,60.0,80.0,18.3,24.4,1.43:1,The Odyssey (2026),https://www.imax.com/theatre/autonation-imax
 Regal Gulf Coast & IMAX,USA,Fort Myers,FL,Laser (1.90:1),Commercial Laser,N/A,31.8,53.5,9.7,16.3,1.90:1,,https://www.imax.com/theatre/regal-gulf-coast-imax
 AMC Jefferson Point 18 & IMAX,USA,Fort Wayne,IN,Xenon (1.90:1),Xenon,N/A,,,,,,,https://www.imax.com/theatre/amc-jefferson-point-18-imax
@@ -1759,13 +1760,13 @@ Regal Delta Shores & IMAX,USA,Sacramento,CA,Xenon (1.90:1),Xenon,N/A,,,,,,,https
 "ATK IMAX, Clark Planetarium",USA,Salt Lake City,UT,Xenon (1.90:1),Xenon,N/A,55.0,69.8,16.8,21.3,1.43:1,,https://www.imax.com/theatre/atk-imax-clark-planetarium
 AMC Rivercenter 11 & IMAX (Auditorium 10),USA,San Antonio,TX,Xenon (1.90:1),Xenon,N/A,52.9,70.0,16.1,21.3,1.43:1,,https://www.imax.com/theatre/amc-rivercenter-11-imax
 AMC Rivercenter 11 & IMAX (Auditorium 11),USA,San Antonio,TX,15/70 + Xenon (1.90:1),Xenon,GT,62.0,85.0,18.9,25.9,1.43:1,The Odyssey (2026),https://www.imax.com/theatre/amc-rivercenter-11-imax
-Santikos Palladium IMAX,USA,San Antonio,TX,Xenon (1.90:1),Xenon,N/A,44.0,70.0,13.4,21.3,1.90:1,The Dark Knight Rises (2012),https://www.imax.com/theatre/santikos-palladium-imax
+Santikos Palladium IMAX,USA,San Antonio,TX,Laser (1.90:1),XT Laser,N/A,44.0,70.0,13.4,21.3,1.90:1,The Dark Knight Rises (2012),https://www.imax.com/theatre/santikos-palladium-imax
 MetroLux 10 & IMAX,USA,San Clemente,CA,Laser (1.90:1),Commercial Laser,N/A,30.3,58.2,9.2,17.7,1.90:1,,https://www.imax.com/theatre/metrolux-10-imax
 AMC Mission Valley 20 & IMAX,USA,San Diego,CA,Laser (1.90:1),Commercial Laser,N/A,26.0,49.5,7.9,15.1,1.90:1,,https://www.imax.com/theatre/amc-mission-valley-20-imax
 AMC Palm Promenade 24 & IMAX,USA,San Diego,CA,Laser (1.90:1),XT Laser,N/A,34.8,52.3,10.6,15.9,1.90:1,,https://www.imax.com/theatre/amc-palm-promenade-24-imax
 Regal Edwards Mira Mesa & IMAX,USA,San Diego,CA,Laser (1.90:1),Commercial Laser,N/A,36.0,57.5,11.0,17.5,1.90:1,,https://www.imax.com/theatre/regal-edwards-mira-mesa-imax
 AMC Metreon 16 & IMAX,USA,San Francisco,CA,15/70 + Laser (1.43:1),GT Laser,GT3D,75.6,97.6,23.0,29.7,1.43:1,The Odyssey (2026),https://www.imax.com/theatre/amc-loews-metreon-16-imax
-Apple Cinemas Van Ness & IMAX,USA,San Francisco,CA,Xenon (1.90:1),Xenon,N/A,,,,,,,https://www.imax.com/theatre/apple-cinemas-van-ness-and-imax
+Apple Cinemas Van Ness & IMAX,USA,San Francisco,CA,Laser (1.90:1),Unknown Laser,N/A,,,,,,,https://www.imax.com/theatre/apple-cinemas-van-ness-and-imax
 AMC Eastridge 15 & IMAX,USA,San Jose,CA,Laser (1.90:1),Commercial Laser,N/A,29.9,51.8,9.1,15.8,1.90:1,,https://www.imax.com/theatre/amc-eastridge-15-imax
 AMC Saratoga 14 & IMAX,USA,San Jose,CA,Laser (1.90:1),XT Laser,N/A,29.7,55.4,9.1,16.9,1.90:1,,https://www.imax.com/theatre/amc-saratoga-14-imax
 "IMAX Dome Theater, The Tech Interactive",USA,San Jose,CA,Dome (OMNIMAX),Commercial Laser,N/A,82.0,,25.0,,Dome,Star Wars: The Last Jedi (2017),https://www.imax.com/theatre/imax-dome-theater-tech-interactive
