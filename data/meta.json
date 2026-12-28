@@ -8,6 +8,7 @@
     "Theater Type",
     "Digital Projector",
     "Film Projector",
+    "Sound System",
     "Screen Height in ft",
     "Screen Width in ft",
     "Screen Height in m",
@@ -18,5 +19,5 @@
   ],
   "count": 1876,
   "countries": 86,
-  "synced": "2026-12-24T16:31:12Z"
+  "synced": "2026-12-28T20:01:50Z"
 }
